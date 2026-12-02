@@ -1,0 +1,607 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>About · Matador Compass</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="css/styles.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 40 40'%3E%3Crect width='40' height='40' rx='10' fill='%23C13638'/%3E%3Cpath d='M20 7.5 23.2 20 20 32.5 16.8 20z' fill='%23fff'/%3E%3C/svg%3E">
+  <style>
+    body { background: #fff; }
+    .topbar { position: sticky; top: 0; z-index: 20; background: rgba(255,255,255,.94); backdrop-filter: blur(8px); border-bottom: 1px solid var(--border); }
+    .topbar .in { max-width: 1180px; margin: 0 auto; padding: 10px 24px; display: flex; align-items: center; gap: 16px; }
+    .topbar .brand { padding: 0; }
+    .toc { display: flex; gap: 2px; overflow-x: auto; flex: 1; scrollbar-width: none; }
+    .toc::-webkit-scrollbar { display: none; }
+    .toc a { white-space: nowrap; font-size: 13px; font-weight: 600; color: var(--text-muted); padding: 8px 10px; border-radius: 6px; }
+    .toc a:hover, .toc a.on { background: var(--primary-tint); color: var(--primary-dark); text-decoration: none; }
+    .container { max-width: 1180px; margin: 0 auto; padding: 0 24px; }
+    .hero { background: linear-gradient(160deg, #C13638 0%, #8E1E22 100%); color: #fff; position: relative; overflow: hidden; }
+    .hero .container { padding-top: 64px; padding-bottom: 64px; display: grid; grid-template-columns: 1.3fr 1fr; gap: 40px; align-items: center; }
+    .hero h1 { font-size: 48px; line-height: 1.05; letter-spacing: -.02em; }
+    .hero p.lead { font-size: 18px; color: rgba(255,255,255,.9); margin-top: 16px; max-width: 620px; }
+    .hero .meta { margin-top: 22px; font-size: 14px; color: rgba(255,255,255,.8); }
+    .hero .btn-light { background: #fff; color: var(--primary-dark); }
+    .hero .btn-light:hover { background: #FBE9E9; }
+    .hero .btn-outline { border-color: rgba(255,255,255,.55); color: #fff; background: transparent; }
+    .hero .glass { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.22); border-radius: 14px; padding: 20px; }
+    .hero .glass table { width: 100%; font-size: 14px; border-collapse: collapse; }
+    .hero .glass td { padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,.18); }
+    .hero .glass tr:last-child td { border-bottom: 0; }
+    .hero .glass code { background: rgba(0,0,0,.2); padding: 2px 6px; border-radius: 4px; font-size: 13px; }
+    .hero .rose { position: absolute; right: -140px; top: -120px; width: 520px; opacity: .08; }
+    section.sec { padding: 64px 0; border-bottom: 1px solid var(--divider); scroll-margin-top: 56px; }
+    section.sec.alt { background: var(--bg); }
+    .sec-head { margin-bottom: 28px; max-width: 760px; }
+    .sec-head .eyebrow { color: var(--primary); }
+    .sec-head h2 { font-size: 32px; font-weight: 700; letter-spacing: -.01em; margin: 6px 0 8px; }
+    .sec-head p { color: var(--text-muted); font-size: 16px; }
+    h3.h3 { font-size: 20px; font-weight: 700; margin: 0 0 12px; }
+    .reason { display: grid; grid-template-columns: 44px 1fr; gap: 14px; }
+    .reason .n { width: 44px; height: 44px; border-radius: 12px; background: var(--primary-tint); color: var(--primary-dark); display: grid; place-items: center; font-weight: 700; font-size: 18px; }
+    .prob { display: grid; grid-template-columns: 28px 1fr; gap: 10px; padding: 12px 0; border-bottom: 1px solid var(--divider); font-size: 15px; }
+    .prob:last-child { border-bottom: 0; }
+    .prob .n { font-weight: 700; color: var(--warn); }
+    ul.clean { margin: 0; padding-left: 18px; line-height: 1.6; font-size: 15px; }
+    ul.clean li { margin-bottom: 4px; }
+    /* flow diagrams */
+    .flow { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+    .flow .node { background: #fff; border: 1px solid #BDBDBD; border-radius: 10px; padding: 10px 12px; font-size: 13px; font-weight: 600; min-height: 44px; display: flex; flex-direction: column; justify-content: center; max-width: 170px; }
+    .flow .node small { font-weight: 500; color: var(--text-muted); font-size: 12px; }
+    .flow .node.bad { border-color: var(--warn-mid); background: var(--warn-tint); }
+    .flow .node.good { border-color: var(--primary); background: var(--primary-tint); color: var(--primary-dark); }
+    .flow .node.dash { border-style: dashed; }
+    .flow .arr { color: var(--text-faint); font-size: 18px; }
+    .flow-lbl { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; margin-bottom: 10px; }
+    /* IA diagram */
+    .ia { display: flex; flex-direction: column; align-items: center; gap: 0; }
+    .ia .box { background: #fff; border: 1.5px solid #3F3F3F; border-radius: 10px; padding: 10px 14px; font-weight: 700; font-size: 14px; text-align: center; }
+    .ia .box.brand { background: var(--primary); color: #fff; border-color: var(--primary); }
+    .ia .vline { width: 2px; height: 22px; background: #8A8A8A; }
+    .ia .roles { display: grid; grid-template-columns: repeat(3, 1fr); gap: 18px; width: 100%; position: relative; padding-top: 22px; }
+    .ia .roles::before { content: ""; position: absolute; top: 0; left: 16.6%; right: 16.6%; height: 2px; background: #8A8A8A; }
+    .ia .role { position: relative; border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: #fff; }
+    .ia .role::before { content: ""; position: absolute; top: -22px; left: 50%; width: 2px; height: 22px; background: #8A8A8A; }
+    .ia .role h4 { font-size: 15px; margin-bottom: 10px; text-align: center; }
+    .ia .leaf { border: 1px solid #BDBDBD; border-radius: 8px; padding: 7px 10px; font-size: 13px; margin-bottom: 6px; background: #fff; }
+    .ia .leaf.dash { border-style: dashed; color: var(--text-muted); }
+    .ia .leaf.sub { margin-left: 16px; position: relative; }
+    .ia .leaf.sub::before { content: ""; position: absolute; left: -10px; top: 50%; width: 8px; height: 1.5px; background: #BDBDBD; }
+    .ia .store { margin-top: 22px; width: 100%; border: 2px solid var(--primary); background: var(--primary-tint); border-radius: 12px; padding: 14px; text-align: center; color: var(--primary-dark); font-weight: 700; position: relative; }
+    .ia .store::before { content: ""; position: absolute; top: -24px; left: 16.6%; right: 16.6%; height: 22px; border-left: 2px dashed var(--primary); border-right: 2px dashed var(--primary); }
+    .ia .store small { display: block; font-weight: 500; font-size: 13px; }
+    /* data model */
+    .erd { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; align-items: start; }
+    .ent { border: 1.5px solid #3F3F3F; border-radius: 10px; overflow: hidden; background: #fff; font-size: 13px; }
+    .ent b { display: block; background: #3F3F3F; color: #fff; padding: 8px 10px; font-size: 13px; }
+    .ent div { padding: 5px 10px; border-top: 1px solid var(--divider); }
+    .ent div:first-of-type { border-top: 0; }
+    .ent .k { color: var(--primary-dark); font-weight: 600; }
+    /* personas */
+    .persona { border: 1px solid var(--border); border-radius: 14px; overflow: hidden; background: #fff; }
+    .persona .ph { padding: 20px; display: flex; gap: 14px; align-items: center; border-bottom: 1px solid var(--divider); }
+    .persona .ph .avatar { width: 56px; height: 56px; font-size: 18px; background: var(--primary-tint); color: var(--primary-dark); }
+    .persona .pb { padding: 20px; }
+    .persona .quote { font-size: 16px; font-style: italic; border-left: 3px solid var(--primary); padding: 4px 0 4px 14px; margin: 0 0 16px; color: var(--text-2); }
+    .persona h5 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--text-faint); margin: 16px 0 6px; }
+    details.us { border-top: 1px solid var(--divider); }
+    details.us summary { cursor: pointer; padding: 14px 20px; font-weight: 600; font-size: 14px; color: var(--primary); list-style: none; }
+    details.us summary::-webkit-details-marker { display: none; }
+    details.us ul { padding: 0 20px 16px 38px; margin: 0; font-size: 14px; line-height: 1.55; }
+    /* metaphors */
+    .meta-card { border: 1px solid var(--border); border-radius: 14px; padding: 22px; background: #fff; }
+    .meta-card .ico { width: 48px; height: 48px; border-radius: 12px; background: var(--primary); color: #fff; display: grid; place-items: center; margin-bottom: 14px; }
+    /* storyboard */
+    .frames { display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; }
+    .frame { border: 1px solid var(--border); border-radius: 12px; padding: 14px; background: #fff; position: relative; }
+    .frame .num { width: 26px; height: 26px; border-radius: 50%; background: var(--text); color: #fff; display: grid; place-items: center; font-size: 12px; font-weight: 700; margin-bottom: 10px; }
+    .frame .mini { height: 92px; border-radius: 8px; background: var(--bg); border: 1px solid var(--divider); margin-bottom: 10px; padding: 8px; display: flex; flex-direction: column; gap: 5px; }
+    .mini i { display: block; height: 8px; border-radius: 3px; background: #DADADA; }
+    .mini i.r { background: var(--primary); height: 14px; margin-top: auto; }
+    .mini i.a { background: var(--warn-tint); border: 1px solid var(--warn-mid); height: 14px; }
+    .mini i.g { background: var(--success-tint); height: 12px; }
+    /* gallery */
+    .gallery { display: grid; grid-template-columns: repeat(6, 1fr); gap: 14px; }
+    .shot { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #fff; cursor: zoom-in; padding: 0; text-align: left; }
+    .shot img { display: block; width: 100%; height: 360px; object-fit: cover; object-position: top; background: var(--bg); }
+    .shot span { display: block; padding: 10px 12px; font-size: 13px; font-weight: 600; border-top: 1px solid var(--divider); }
+    .lightbox { position: fixed; inset: 0; background: rgba(15,15,15,.88); z-index: 100; display: none; align-items: flex-start; justify-content: center; overflow: auto; padding: 40px 16px; }
+    .lightbox.on { display: flex; }
+    .lightbox img { max-width: min(460px, 100%); border-radius: 10px; }
+    .lightbox button { position: fixed; top: 14px; right: 14px; background: #fff; border: 0; border-radius: 50%; width: 44px; height: 44px; cursor: pointer; font-size: 22px; }
+    /* style guide */
+    .swatches { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+    .sw { border: 1px solid var(--border); border-radius: 12px; overflow: hidden; background: #fff; }
+    .sw .c { height: 76px; }
+    .sw .t { padding: 10px 12px; font-size: 13px; }
+    .sw .t b { display: block; font-size: 14px; }
+    .sw .t code { font-size: 12px; color: var(--text-muted); }
+    .type-row { display: grid; grid-template-columns: 170px 1fr; gap: 16px; align-items: baseline; padding: 12px 0; border-bottom: 1px solid var(--divider); }
+    .type-row .spec { font-size: 12px; color: var(--text-faint); font-family: ui-monospace, SFMono-Regular, Menlo, monospace; }
+    .space-row { display: flex; align-items: flex-end; gap: 18px; flex-wrap: wrap; }
+    .space-row .sq { background: var(--primary); border-radius: 2px; }
+    .space-row label { display: block; font-size: 12px; color: var(--text-muted); text-align: center; margin-top: 6px; font-family: ui-monospace, Menlo, monospace; }
+    .comp-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+    .comp { border: 1px solid var(--border); border-radius: 12px; padding: 18px; background: #fff; }
+    .comp .cap { font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; color: var(--text-faint); margin-bottom: 12px; }
+    .icons { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; }
+    .icons div { border: 1px solid var(--border); border-radius: 10px; padding: 14px 6px 10px; text-align: center; font-size: 12px; color: var(--text-muted); background: #fff; }
+    .icons svg { display: block; margin: 0 auto 8px; color: var(--text); }
+    .rules { counter-reset: r; list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; }
+    .rules li { counter-increment: r; border: 1px solid var(--border); border-radius: 12px; padding: 16px 16px 16px 58px; position: relative; background: #fff; font-size: 15px; }
+    .rules li::before { content: counter(r); position: absolute; left: 16px; top: 14px; width: 28px; height: 28px; border-radius: 50%; background: var(--primary); color: #fff; font-weight: 700; font-size: 14px; display: grid; place-items: center; }
+    .compare { width: 100%; border-collapse: collapse; font-size: 14px; background: #fff; border-radius: 12px; overflow: hidden; }
+    .compare th { background: #3F3F3F; color: #fff; text-align: left; padding: 12px; font-size: 13px; }
+    .compare td { padding: 12px; border-bottom: 1px solid var(--divider); vertical-align: top; }
+    .compare td:last-child { background: #FFFAFA; color: var(--primary-dark); font-weight: 500; }
+    .metric { border: 1px solid var(--border); border-radius: 12px; padding: 16px; background: #fff; }
+    .walk { counter-reset: w; list-style: none; padding: 0; margin: 0; }
+    .walk li { counter-increment: w; padding: 14px 0 14px 46px; position: relative; border-bottom: 1px solid var(--divider); font-size: 15px; }
+    .walk li::before { content: counter(w); position: absolute; left: 0; top: 12px; width: 30px; height: 30px; border-radius: 8px; background: var(--text); color: #fff; font-weight: 700; display: grid; place-items: center; font-size: 13px; }
+    footer { padding: 40px 0 60px; color: var(--text-muted); font-size: 14px; }
+    @media (max-width: 980px) {
+      .hero .container { grid-template-columns: 1fr; padding-top: 40px; padding-bottom: 40px; }
+      .hero h1 { font-size: 34px; }
+      .ia .roles, .erd, .frames { grid-template-columns: 1fr 1fr; }
+      .ia .roles::before, .ia .role::before, .ia .store::before { display: none; }
+      .gallery { grid-template-columns: repeat(3, 1fr); }
+      .comp-grid, .rules { grid-template-columns: 1fr; }
+    }
+    @media (max-width: 640px) {
+      .container { padding: 0 16px; }
+      section.sec { padding: 44px 0; }
+      .sec-head h2 { font-size: 26px; }
+      .ia .roles, .erd, .frames { grid-template-columns: 1fr; }
+      .gallery { grid-template-columns: 1fr 1fr; }
+      .shot img { height: 260px; }
+      .type-row { grid-template-columns: 1fr; gap: 4px; }
+      .topbar .brand span { display: none; }
+      .compare thead { display: none; }
+      .compare tr { display: block; border-bottom: 1px solid var(--border); }
+      .compare td { display: block; border: 0; padding: 6px 12px; }
+      .compare td::before { content: attr(data-label); display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em; color: var(--text-faint); }
+    }
+  </style>
+</head>
+<body>
+<header class="topbar"><div class="in">
+  <a class="brand" href="index.html"><svg class="brand-mark" style="width:30px;height:30px" viewBox="0 0 40 40" aria-hidden="true"><rect width="40" height="40" rx="10" fill="#C13638"/><circle cx="20" cy="20" r="12" fill="none" stroke="#fff" stroke-width="2" opacity=".55"/><path d="M20 7.5 23.2 20 20 32.5 16.8 20z" fill="#fff"/><path d="M20 7.5 23.2 20h-6.4z" fill="#FBE9E9"/><circle cx="20" cy="20" r="2" fill="#C13638"/></svg><span>Matador Compass</span></a>
+  <nav class="toc" aria-label="On this page">
+    <a href="#why">Why</a><a href="#problems">Problems</a><a href="#scope">Scope</a><a href="#personas">Personas</a><a href="#models">Mental models</a><a href="#concept">Concept</a><a href="#diagrams">Diagrams</a><a href="#interaction">Interaction</a><a href="#wireframes">Wireframes</a><a href="#style">Style guide</a><a href="#evaluation">Evaluation</a><a href="#demo">Demo guide</a>
+  </nav>
+  <a class="btn btn-primary btn-sm" href="index.html">Open demo</a>
+</div></header>
+
+<section class="hero">
+  <svg class="rose" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width=".5"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></svg>
+  <div class="container">
+    <div>
+      <p class="eyebrow" style="color:rgba(255,255,255,.75)">COMP 485 · Human-Computer Interaction · Group 7</p>
+      <h1 style="margin-top:10px">Matador Compass</h1>
+      <p class="lead">A redesign of CSUN's class enrollment experience that puts degree progress, class search and planning in one place, on a phone or a laptop. Students start from what they still need, see what each class counts toward, catch conflicts early and enroll in one connected flow.</p>
+      <p class="meta">Alwin Ray R. · Peter T. · Jay P. &nbsp;·&nbsp; Fall 2026 &nbsp;·&nbsp; Interactive prototype with simulated data</p>
+      <div class="row wrap" style="margin-top:24px;gap:10px;justify-content:flex-start"><a class="btn btn-light btn-lg" href="index.html">Open the demo</a><a class="btn btn-outline btn-lg" href="#demo">How to test it</a></div>
+    </div>
+    <div class="glass">
+      <p class="bold" style="margin-bottom:8px">Demo accounts</p>
+      <table>
+        <tr><td>Student</td><td><code>jsmith</code></td><td>John Smith</td></tr>
+        <tr><td>Instructor</td><td><code>arivera</code></td><td>Dr. Alex Rivera</td></tr>
+        <tr><td>Department admin</td><td><code>emorales</code></td><td>Elena Morales</td></tr>
+      </table>
+      <p class="t-13" style="margin-top:12px;color:rgba(255,255,255,.8)">Any password works. All three roles share one data store in your browser, so a change made as admin or instructor shows up for the student. Use "Reset demo data" in the sidebar to start over.</p>
+    </div>
+  </div>
+</section>
+
+<!-- WHY -->
+<section class="sec" id="why"><div class="container">
+  <div class="sec-head"><p class="eyebrow">Why we chose this</p><h2>Three reasons from our own enrollment experience</h2><p>Every CSUN student goes through enrollment at least twice a year, and we found the same pain points every time.</p></div>
+  <div class="grid grid-3">
+    <div class="card reason"><span class="n">1</span><div><h3 class="t-18" style="margin-bottom:6px">Outdated and hard to navigate</h3><p class="t-14 muted">Enrolling takes many steps across separate pages (the portal, Student Center, Student Account and SOLAR), each with a different look, and enrollment opens in a new window.</p></div></div>
+    <div class="card reason"><span class="n">2</span><div><h3 class="t-18" style="margin-bottom:6px">The DPR is missing from enrollment</h3><p class="t-14 muted">To know which classes to take, students must generate a Degree Progress Report in another tool or meet an advisor, and advising appointments are hard to get at CSUN.</p></div></div>
+    <div class="card reason"><span class="n">3</span><div><h3 class="t-18" style="margin-bottom:6px">Not mobile friendly</h3><p class="t-14 muted">Each student gets a fixed enrollment time that can fall while they're at work or on the bus, so enrolling from a phone is crucial. The same goes for account summary and financial aid.</p></div></div>
+  </div>
+</div></section>
+
+<!-- PROBLEMS -->
+<section class="sec alt" id="problems"><div class="container">
+  <div class="sec-head"><p class="eyebrow">Usage research</p><h2>Problems with the current flow</h2><p>From our own captures of the CSUN portal and SOLAR (Sept 29 and Nov 18, 2026) and CSUN's published DPR guide.</p></div>
+  <div class="cols-main" style="grid-template-columns:1fr 1fr">
+    <div class="card">
+      <div class="prob"><span class="n">1</span><span>Enrollment is split across disconnected pages that look different from the portal.</span></div>
+      <div class="prob"><span class="n">2</span><span>Not mobile friendly, though enrollment times often fall when students are away from a computer.</span></div>
+      <div class="prob"><span class="n">3</span><span>No degree requirement (DPR) information during enrollment; the DPR is a separate tool.</span></div>
+      <div class="prob"><span class="n">4</span><span>Search results show no link to degree requirements; each course is a collapsed row.</span></div>
+      <div class="prob"><span class="n">5</span><span>Search and filters are confusing: many empty dropdowns and checkboxes.</span></div>
+      <div class="prob"><span class="n">6</span><span>Going back restarts the process; filters reset when you leave a page.</span></div>
+      <div class="prob"><span class="n">7</span><span>Too many clicks: 6 or more to enroll in one class.</span></div>
+      <div class="prob"><span class="n">8</span><span>Prerequisites and time conflicts show up late, at the final step.</span></div>
+      <div class="prob"><span class="n">9</span><span>Checkout is hard to navigate: easy-to-miss banner, tiny trash icon, Proceed far below the cart.</span></div>
+    </div>
+    <div class="stack">
+      <div class="card">
+        <p class="flow-lbl" style="color:var(--warn)">Current: SOLAR enrollment</p>
+        <div class="flow">
+          <div class="node">Portal home<small>Enroll in Classes</small></div><span class="arr">→</span>
+          <div class="node bad">SOLAR<small>opens new window</small></div><span class="arr">→</span>
+          <div class="node">Add Classes<small>step 1 of 3</small></div><span class="arr">→</span>
+          <div class="node">Class Search form<small>subject + number</small></div><span class="arr">→</span>
+          <div class="node bad">~60 collapsed results<small>no degree info</small></div><span class="arr">→</span>
+          <div class="node">Cart<small>step 1</small></div><span class="arr">→</span>
+          <div class="node">Step 2 of 3</div><span class="arr">→</span>
+          <div class="node bad">Step 3 of 3<small>errors appear here</small></div>
+        </div>
+        <div class="flow" style="margin-top:14px">
+          <div class="node dash bad">DPR (separate tool)<small>Academics › Advising › DPR › Run</small></div><span class="arr">⇢</span><span class="t-13 muted">student copies course codes by hand into Class Search</span>
+        </div>
+      </div>
+      <div class="card">
+        <p class="flow-lbl" style="color:var(--primary)">Matador Compass: one connected flow</p>
+        <div class="flow">
+          <div class="node good">Home<small>enrollment time + Find courses</small></div><span class="arr">→</span>
+          <div class="node good">Find courses<small>grouped by requirement</small></div><span class="arr">→</span>
+          <div class="node good">Add section<small>conflicts flagged now</small></div><span class="arr">→</span>
+          <div class="node good">My Plan<small>fix warnings</small></div><span class="arr">→</span>
+          <div class="node good">Enrolled<small>confirmation</small></div>
+        </div>
+        <p class="t-13 muted" style="margin-top:12px">Shortcut: "Sections" on an Unfulfilled requirement in the DPR opens search already filtered to it.</p>
+      </div>
+      <figure class="card" style="margin:0"><img src="assets/wireframes/dpr_slide.jpg" alt="Captured CSUN DPR showing an unmet requirement that lists course codes only" style="width:100%;border-radius:8px"><figcaption class="t-13 muted" style="margin-top:8px">Our capture of the real DPR: unmet D3/D4 lists course codes only, with no titles, times, seats or a way to add them.</figcaption></figure>
+    </div>
+  </div>
+</div></section>
+
+<!-- SCOPE -->
+<section class="sec" id="scope"><div class="container">
+  <div class="sec-head"><p class="eyebrow">Product concept</p><h2>Concept statement and scope</h2>
+  <p>Matador Compass is a responsive academic enrollment prototype with three role-based experiences for CSUN students, instructors and department admins. Students review simulated degree progress, discover courses that satisfy remaining requirements, compare sections, build a plan and simulate enrollment. Instructors see their sections, rosters and who's waiting to be added. Admins maintain the shared catalog that feeds every view.</p></div>
+  <div class="grid grid-3">
+    <div class="card"><h3 class="h3">In this prototype</h3><ul class="clean"><li>Role-based login with two-step verification</li><li>Student hub: Home, Academics, Finances, Profile</li><li>Dedicated degree progress (DPR) page</li><li>Requirement-first class search with filters that persist</li><li>My Plan with conflict and prerequisite checks, swap section, add codes</li><li>Simulated enrollment and confirmation</li><li>Instructor: section statuses, rosters, waitlists and add code requests</li><li>Admin: create sections, assign instructors, view enrollment, close or hide sections</li></ul></div>
+    <div class="card"><h3 class="h3">Out of scope</h3><ul class="clean"><li>Connection to CSUN's live enrollment or student systems</li><li>Real registration, transcripts or payments</li><li>Official degree audit decisions</li><li>Grading, assignments and attendance</li><li>Sync between devices</li><li>Production-level FERPA compliance</li></ul></div>
+    <div class="card"><h3 class="h3">How the data works</h3><ul class="clean"><li>Mock catalog for one major: B.S. Computer Science, plus GE D3/D4 courses</li><li>All people and records are fictional</li><li>State is saved in your browser's local storage, so changes survive a refresh</li><li>Admin and instructor changes reach the student view because every role reads the same catalog</li></ul></div>
+  </div>
+</div></section>
+
+<!-- PERSONAS -->
+<section class="sec alt" id="personas"><div class="container">
+  <div class="sec-head"><p class="eyebrow">Personas</p><h2>One primary persona, two supporting</h2><p>The student is primary: the biggest problem in enrollment is figuring out which courses to take from the DPR and what's available. The instructor and department admin keep that information accurate.</p></div>
+  <div class="grid grid-3">
+    <article class="persona">
+      <div class="ph"><div class="avatar">JS</div><div><div class="t-18">John Smith</div><div class="t-13 muted">Primary · Student</div></div></div>
+      <div class="pb">
+        <p class="quote">"I just want to know what I still need and which section fits my work schedule, without opening five tabs."</p>
+        <p class="t-14">20, Computer Science, junior standing. Transferred from a community college, lives 40 minutes from campus and works about 20 hours a week in retail. Graduating in two years if nothing goes wrong.</p>
+        <h5>Goals</h5><ul class="clean t-14"><li>Finish the remaining CS core, electives and upper division GE without a wasted semester</li><li>Build a schedule around work shifts and his commute</li><li>Enroll in one sitting on registration day, before sections fill</li></ul>
+        <h5>Frustrations</h5><ul class="clean t-14"><li>DPR in one tab, class search in another</li><li>Search resets every time he leaves the page</li><li>6+ clicks to enroll in one class</li><li>Finds out about prerequisites and conflicts late</li></ul>
+        <h5>Tech habits</h5><p class="t-14">Phone first, laptop for forms. Checks the portal between shifts and on the bus.</p>
+      </div>
+      <details class="us"><summary>7 user stories ›</summary><ul>
+        <li>See which requirements I still need in one view.</li><li>Open an unmet requirement and see the courses that satisfy it, with sections and seats.</li><li>Keep my search filters when I leave and return.</li><li>Get a warning about missing prerequisites and conflicts before I commit.</li><li>Build and simulate my whole enrollment from my phone.</li><li>See any financial hold before registration day.</li><li>One place for notifications and advising appointments.</li></ul></details>
+    </article>
+    <article class="persona">
+      <div class="ph"><div class="avatar">AR</div><div><div class="t-18">Dr. Alex Rivera</div><div class="t-13 muted">Supporting · Instructor</div></div></div>
+      <div class="pb">
+        <p class="quote">"I just want to see who is in my sections and who is waiting, and get a student in without writing three emails."</p>
+        <p class="t-14">41, associate professor of Computer Science. Teaches COMP 380 (two sections) and COMP 310, moving between office, classroom and hallway.</p>
+        <h5>Goals</h5><ul class="clean t-14"><li>See seat status, rosters and waitlists for every section in one place</li><li>Get a waitlisted student in and know it worked</li><li>Keep section details, syllabus and office hours accurate</li></ul>
+        <h5>Frustrations</h5><ul class="clean t-14"><li>Seats, rosters and waitlists live on different pages</li><li>Override requests become long email threads</li><li>Students see out-of-date section info</li></ul>
+        <h5>Tech habits</h5><p class="t-14">Desktop for long tasks, phone in the hallway for quick checks.</p>
+      </div>
+      <details class="us"><summary>4 user stories ›</summary><ul>
+        <li>See my sections with rosters, waitlists and seat status.</li><li>Edit section details, syllabus and office hours in one place.</li><li>Enter and submit grades from the same hub (full vision).</li><li>Add a waitlisted student or send an add code and see its status.</li></ul></details>
+    </article>
+    <article class="persona">
+      <div class="ph"><div class="avatar">EM</div><div><div class="t-18">Elena Morales</div><div class="t-13 muted">Supporting · Department admin</div></div></div>
+      <div class="pb">
+        <p class="quote">"I need to update course information once and know students see the right prerequisites, seats and degree requirements."</p>
+        <p class="t-14">38, Course and Schedule Coordinator for Computer Science. Builds sections, confirms instructors and capacity, and checks the override queue daily during registration.</p>
+        <h5>Goals</h5><ul class="clean t-14"><li>Keep sections, seats and prerequisites accurate</li><li>Preview what students will see before publishing</li><li>Resolve override requests and show the decision to everyone</li></ul>
+        <h5>Frustrations</h5><ul class="clean t-14"><li>Course info is spread across several records</li><li>A stale seat count makes a full section look open</li><li>Decisions sent by email get lost</li></ul>
+        <h5>Tech habits</h5><p class="t-14">Desktop, department scheduling system and spreadsheets.</p>
+      </div>
+      <details class="us"><summary>4 user stories ›</summary><ul>
+        <li>Create or edit a course and maintain its prerequisites.</li><li>Add or edit sections, assign instructors, update meeting details and capacity.</li><li>Map a course to a degree requirement and preview the DPR.</li><li>Review an override request and show the decision to instructor and student.</li></ul></details>
+    </article>
+  </div>
+</div></section>
+
+<!-- MENTAL MODELS -->
+<section class="sec" id="models"><div class="container">
+  <div class="sec-head"><p class="eyebrow">Mental models</p><h2>Where the student's model and the system differ</h2><p>Today the student is the link between the DPR and SOLAR. In our design model, requirements and classes live in one place and the system carries the information.</p></div>
+  <table class="compare">
+    <thead><tr><th>Student expects</th><th>Current system</th><th>Matador Compass</th></tr></thead>
+    <tbody>
+      <tr><td data-label="Student expects">To see what I still need while picking classes</td><td data-label="Current">The DPR is a separate tool, several menus away</td><td data-label="Matador Compass">Unfulfilled requirements and matching courses on the same screen</td></tr>
+      <tr><td data-label="Student expects">To know if a course counts toward my degree</td><td data-label="Current">Results show no link to requirements</td><td data-label="Matador Compass">Each result is labeled Required, Recommended or Potentially Applicable</td></tr>
+      <tr><td data-label="Student expects">To go from a requirement to a class in one step</td><td data-label="Current">The DPR lists course codes only</td><td data-label="Matador Compass">A requirement opens straight to courses, sections, times and seats</td></tr>
+      <tr><td data-label="Student expects">To catch problems before I commit</td><td data-label="Current">Prerequisites and conflicts appear at the end</td><td data-label="Matador Compass">Warnings appear when a section is added to My Plan</td></tr>
+      <tr><td data-label="Student expects">To go back without losing my work</td><td data-label="Current">Filters reset; back restarts the process</td><td data-label="Matador Compass">Filters and My Plan stay in place</td></tr>
+      <tr><td data-label="Student expects">To enroll from my phone</td><td data-label="Current">Wide desktop pages, small links</td><td data-label="Matador Compass">A mobile layout built for touch, with a bottom tab bar</td></tr>
+      <tr><td data-label="Student expects">A short path to enroll</td><td data-label="Current">6 or more clicks per class</td><td data-label="Matador Compass">Requirement → section → My Plan → enroll</td></tr>
+    </tbody>
+  </table>
+</div></section>
+
+<!-- CONCEPT -->
+<section class="sec alt" id="concept"><div class="container">
+  <div class="sec-head"><p class="eyebrow">Conceptual design</p><h2>Three perspectives, three metaphors</h2><p>Following Chapter 15, each perspective borrows from something students already understand.</p></div>
+  <div class="grid grid-3">
+    <div class="meta-card"><div class="ico" data-icon="compass"></div><p class="eyebrow">Ecological</p><h3 class="t-22" style="margin:4px 0 8px">A compass</h3><p class="t-14 muted">The hub is the one place where degree progress, class search, My Plan and finances meet. Students always know where they are in their degree and which way to go next. Instructors and admins work from the same shared catalog.</p></div>
+    <div class="meta-card"><div class="ico" data-icon="plan"></div><p class="eyebrow">Interaction</p><h3 class="t-22" style="margin:4px 0 8px">A shopping cart</h3><p class="t-14 muted">My Plan collects sections the way a cart collects items. Conflicts and missing prerequisites are flagged when a section is added, the student fixes them, then checks out with a simulated enrollment.</p></div>
+    <div class="meta-card"><div class="ico" data-icon="check"></div><p class="eyebrow">Emotional</p><h3 class="t-22" style="margin:4px 0 8px">A calm advisor in your pocket</h3><p class="t-14 muted">Enrollment is stressful. We design for calm confidence: clear next steps, warnings written as guidance with a fix attached, and a quiet visual style with CSUN red for Matador pride.</p></div>
+  </div>
+</div></section>
+
+<!-- DIAGRAMS -->
+<section class="sec" id="diagrams"><div class="container">
+  <div class="sec-head"><p class="eyebrow">Ecology and information architecture</p><h2>Diagrams</h2><p>After login, users are routed by role. All three roles share one catalog and plan data store. Dashed items are full-system vision only.</p></div>
+
+  <h3 class="h3">Information architecture</h3>
+  <div class="card" style="margin-bottom:28px;padding:28px">
+    <div class="ia">
+      <div class="box brand">Log in · two-step verification</div>
+      <div class="vline"></div>
+      <div class="box">Route by role</div>
+      <div class="vline"></div>
+      <div class="roles">
+        <div class="role"><h4>Student hub</h4>
+          <div class="leaf">Home · holds, to do, notifications</div>
+          <div class="leaf">Academics · schedule, grades</div>
+          <div class="leaf sub">Degree progress (DPR)</div>
+          <div class="leaf sub">Find courses</div>
+          <div class="leaf sub">Course sections</div>
+          <div class="leaf sub">My Plan</div>
+          <div class="leaf sub">Enrolled confirmation</div>
+          <div class="leaf">Finances · balance, aid, holds</div>
+          <div class="leaf">Profile</div>
+          <div class="leaf dash">Advising appointments</div>
+        </div>
+        <div class="role"><h4>Instructor portal</h4>
+          <div class="leaf">My sections · class status</div>
+          <div class="leaf sub">Section roster</div>
+          <div class="leaf sub">Section details and notes</div>
+          <div class="leaf">Needs action</div>
+          <div class="leaf sub">Waitlist: add or send code</div>
+          <div class="leaf sub">Add code requests</div>
+          <div class="leaf dash">Grades</div>
+        </div>
+        <div class="role"><h4>Department admin</h4>
+          <div class="leaf">Course sections</div>
+          <div class="leaf sub">Section detail · enrollment</div>
+          <div class="leaf sub">Assign instructor</div>
+          <div class="leaf sub">Close or hide</div>
+          <div class="leaf">Create section · student preview</div>
+          <div class="leaf">Override requests</div>
+          <div class="leaf dash">Requirement mapping</div>
+        </div>
+      </div>
+      <div class="store">Shared catalog and plan data<small>Courses · sections · seats · prerequisites · requirement mappings · rosters · waitlists · requests</small></div>
+    </div>
+  </div>
+
+  <h3 class="h3">Ecology: who touches the shared data</h3>
+  <div class="card" style="margin-bottom:28px;padding:24px">
+    <svg viewBox="0 0 900 330" width="100%" role="img" aria-label="Ecology diagram: student, instructor, admin and financial aid office around the Matador Compass hub" style="font-family:Inter,system-ui,sans-serif">
+      <defs><marker id="ah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0 10 5 0 10z" fill="#8A8A8A"/></marker></defs>
+      <circle cx="450" cy="165" r="78" fill="#C13638"/><text x="450" y="158" text-anchor="middle" fill="#fff" font-size="17" font-weight="700">Matador</text><text x="450" y="180" text-anchor="middle" fill="#fff" font-size="17" font-weight="700">Compass hub</text>
+      <g font-size="14" font-weight="600" fill="#1F1F1F">
+        <rect x="40" y="40" width="210" height="74" rx="12" fill="#fff" stroke="#3F3F3F" stroke-width="1.5"/><text x="145" y="70" text-anchor="middle">Student (phone + laptop)</text><text x="145" y="92" text-anchor="middle" font-size="12" font-weight="500" fill="#5E5E5E">DPR, search, My Plan, finances</text>
+        <rect x="650" y="40" width="210" height="74" rx="12" fill="#fff" stroke="#3F3F3F" stroke-width="1.5"/><text x="755" y="70" text-anchor="middle">Instructor</text><text x="755" y="92" text-anchor="middle" font-size="12" font-weight="500" fill="#5E5E5E">rosters, waitlists, add codes</text>
+        <rect x="650" y="216" width="210" height="74" rx="12" fill="#fff" stroke="#3F3F3F" stroke-width="1.5"/><text x="755" y="246" text-anchor="middle">Department admin</text><text x="755" y="268" text-anchor="middle" font-size="12" font-weight="500" fill="#5E5E5E">sections, seats, instructors</text>
+        <rect x="40" y="216" width="210" height="74" rx="12" fill="#fff" stroke="#3F3F3F" stroke-width="1.5" stroke-dasharray="6 5"/><text x="145" y="246" text-anchor="middle">Financial Aid office</text><text x="145" y="268" text-anchor="middle" font-size="12" font-weight="500" fill="#5E5E5E">holds block enrollment</text>
+      </g>
+      <g stroke="#8A8A8A" stroke-width="2" fill="none">
+        <path d="M250 84 L378 135" marker-end="url(#ah)" marker-start="url(#ah)"/><path d="M650 84 L522 135" marker-end="url(#ah)" marker-start="url(#ah)"/>
+        <path d="M650 250 L522 196" marker-end="url(#ah)"/><path d="M250 250 L378 196" marker-end="url(#ah)" stroke-dasharray="6 5"/>
+      </g>
+      <g font-size="12" fill="#5E5E5E"><text x="300" y="96">plan, enroll</text><text x="540" y="96">approve, add</text><text x="520" y="262">publish, close, hide</text><text x="300" y="262">hold status</text></g>
+    </svg>
+  </div>
+
+  <h3 class="h3">Data model</h3>
+  <div class="card" style="padding:24px">
+    <div class="erd">
+      <div class="ent"><b>Requirement</b><div class="k">id</div><div>name · group</div><div>units needed</div><div>status: Complete / In Progress / Planned / Unfulfilled</div></div>
+      <div class="ent"><b>Course</b><div class="k">subject + number</div><div>title · units</div><div>prerequisites → Course</div><div>counts toward → Requirement</div></div>
+      <div class="ent"><b>Section</b><div class="k">class number</div><div>course → Course</div><div>days · time · mode · room</div><div>instructor → Instructor</div><div>capacity · roster · waitlist</div><div>closed · hidden</div></div>
+      <div class="ent"><b>Student plan</b><div class="k">student</div><div>My Plan → Section[]</div><div>enrolled → Section[]</div><div>waitlisted → Section[]</div><div>add codes · holds</div></div>
+    </div>
+    <p class="t-13 muted" style="margin-top:14px">A requirement maps to one or more courses; a course has one or more sections; an override request links a student, a section and a decision (pending, approved with a code, or denied).</p>
+  </div>
+</div></section>
+
+<!-- INTERACTION -->
+<section class="sec alt" id="interaction"><div class="container">
+  <div class="sec-head"><p class="eyebrow">Designing the interaction</p><h2>Variations, storyboard and transitions</h2></div>
+  <div class="grid grid-3" style="margin-bottom:28px">
+    <div class="card"><p class="eyebrow">Variation A</p><h3 class="t-18" style="margin:4px 0 6px">Requirement first</h3><p class="t-14 muted">Start from an Unfulfilled requirement on the degree progress card. Good when students know what they need; slow when they already know the course.</p><p class="t-13" style="margin-top:8px">Kept as a shortcut: Sections on a DPR requirement opens search already filtered.</p></div>
+    <div class="card highlight"><p class="eyebrow" style="color:var(--primary)">Variation B · chosen</p><h3 class="t-18" style="margin:4px 0 6px">Search first</h3><p class="t-14 muted">One search bar, results grouped by requirement, then expand a course to add a section. Works from any starting point and on a phone.</p></div>
+    <div class="card"><p class="eyebrow">Variation C</p><h3 class="t-18" style="margin:4px 0 6px">Schedule first</h3><p class="t-14 muted">Tap an open slot on a week calendar. Avoids clashes but hides requirements and is cramped on a phone. Its idea became the conflict warning on Add.</p></div>
+  </div>
+  <h3 class="h3">Interaction storyboard: John enrolls from his phone</h3>
+  <div class="frames" style="margin-bottom:28px">
+    <div class="frame"><span class="num">1</span><div class="mini"><i style="width:60%"></i><i class="a" style="background:var(--primary-tint);border-color:var(--primary)"></i><i></i><i class="r"></i></div><b class="t-14">Home</b><p class="t-13 muted">On his break, John sees his enrollment time and taps Find courses.</p></div>
+    <div class="frame"><span class="num">2</span><div class="mini"><i style="width:80%;height:12px;background:#fff;border:1px solid #BDBDBD"></i><i style="width:40%"></i><i></i><i></i></div><b class="t-14">Find courses</b><p class="t-13 muted">Results are grouped by requirement, so he sees what counts.</p></div>
+    <div class="frame"><span class="num">3</span><div class="mini"><i></i><i class="a"></i><i></i><i class="r" style="width:40%;margin-left:auto"></i></div><b class="t-14">Sections</b><p class="t-13 muted">He taps Add; one section is flagged for a time conflict first.</p></div>
+    <div class="frame"><span class="num">4</span><div class="mini"><i class="a"></i><i></i><i></i><i class="r"></i></div><b class="t-14">My Plan</b><p class="t-13 muted">The amber card points to the clash; Swap section fixes it in one tap.</p></div>
+    <div class="frame"><span class="num">5</span><div class="mini" style="align-items:center;justify-content:center"><span style="width:34px;height:34px;border-radius:50%;background:var(--success-tint);display:grid;place-items:center;color:var(--success);font-weight:700">✓</span><i class="g" style="width:100%"></i></div><b class="t-14">Enrolled</b><p class="t-13 muted">Every class is confirmed, with a link to his new schedule.</p></div>
+  </div>
+  <div class="grid grid-2">
+    <div class="card"><h3 class="t-18" style="margin-bottom:8px">Transition: adding a section</h3><p class="t-14 muted">Add darkens when pressed, turns into "Added ✓", a toast offers Undo, and the My Plan count goes up by one. Try it in Find courses.</p></div>
+    <div class="card"><h3 class="t-18" style="margin-bottom:8px">Transition: fixing a conflict</h3><p class="t-14 muted">Swap section slides up a sheet of other sections marked "Fits your schedule" or "Conflict". Picking one closes the sheet, the card turns normal and the banner disappears.</p></div>
+  </div>
+</div></section>
+
+<!-- WIREFRAMES -->
+<section class="sec" id="wireframes"><div class="container">
+  <div class="sec-head"><p class="eyebrow">UI wireframes</p><h2>Mobile wireframes the demo is built from</h2><p>Placeholder text describes what goes in each spot. Tap a screen to see it full size.</p></div>
+  <div class="gallery">
+    <button class="shot" data-src="assets/wireframes/05-student-home.jpg"><img src="assets/wireframes/05-student-home.jpg" alt="Student home wireframe"><span>05 · Student home</span></button>
+    <button class="shot" data-src="assets/wireframes/06-profile.jpg"><img src="assets/wireframes/06-profile.jpg" alt="Profile wireframe"><span>06 · Profile</span></button>
+    <button class="shot" data-src="assets/wireframes/07-class-search.jpg"><img src="assets/wireframes/07-class-search.jpg" alt="Find courses wireframe"><span>07 · Find courses</span></button>
+    <button class="shot" data-src="assets/wireframes/08-course-sections.jpg"><img src="assets/wireframes/08-course-sections.jpg" alt="Course sections wireframe"><span>08 · Course sections</span></button>
+    <button class="shot" data-src="assets/wireframes/09-my-plan.jpg"><img src="assets/wireframes/09-my-plan.jpg" alt="My Plan wireframe"><span>09 · My Plan</span></button>
+    <button class="shot" data-src="assets/wireframes/10-enrolled.jpg"><img src="assets/wireframes/10-enrolled.jpg" alt="Enrolled confirmation wireframe"><span>10 · Enrolled</span></button>
+  </div>
+</div></section>
+<div class="lightbox" id="lb" role="dialog" aria-modal="true" aria-label="Wireframe"><button aria-label="Close">×</button><img alt=""></div>
+
+<!-- STYLE GUIDE -->
+<section class="sec alt" id="style"><div class="container">
+  <div class="sec-head"><p class="eyebrow">Emotional impact</p><h2>UI style guide</h2><p>Theme: calm confidence with Matador pride. Quiet colors and simple layouts keep enrollment low stress; CSUN red #C13638 is the main color. Every screen in the demo uses these tokens from <code>css/styles.css</code>.</p></div>
+
+  <h3 class="h3">Color</h3>
+  <p class="t-14 muted" style="margin-bottom:12px">Brand</p>
+  <div class="swatches" style="margin-bottom:18px">
+    <div class="sw"><div class="c" style="background:#C13638"></div><div class="t"><b>Primary</b><code>#C13638</code><br>Primary button, links, active tab</div></div>
+    <div class="sw"><div class="c" style="background:#B3262B"></div><div class="t"><b>Primary hover</b><code>#B3262B</code></div></div>
+    <div class="sw"><div class="c" style="background:#9E2328"></div><div class="t"><b>Primary pressed</b><code>#9E2328</code></div></div>
+    <div class="sw"><div class="c" style="background:#FBE9E9"></div><div class="t"><b>Primary tint</b><code>#FBE9E9</code><br>Hold banner, selected chip</div></div>
+    <div class="sw"><div class="c" style="background:#7E1B1F"></div><div class="t"><b>Primary dark</b><code>#7E1B1F</code><br>Text on tint</div></div>
+  </div>
+  <p class="t-14 muted" style="margin-bottom:12px">Neutrals</p>
+  <div class="swatches" style="margin-bottom:18px">
+    <div class="sw"><div class="c" style="background:#1F1F1F"></div><div class="t"><b>Text</b><code>#1F1F1F</code></div></div>
+    <div class="sw"><div class="c" style="background:#5E5E5E"></div><div class="t"><b>Text muted</b><code>#5E5E5E</code></div></div>
+    <div class="sw"><div class="c" style="background:#E3E3E3"></div><div class="t"><b>Border</b><code>#E3E3E3</code></div></div>
+    <div class="sw"><div class="c" style="background:#F6F6F6"></div><div class="t"><b>Background</b><code>#F6F6F6</code></div></div>
+    <div class="sw"><div class="c" style="background:#FFFFFF"></div><div class="t"><b>Surface</b><code>#FFFFFF</code></div></div>
+  </div>
+  <p class="t-14 muted" style="margin-bottom:12px">Status: light tint with dark text of the same color, always with a label</p>
+  <div class="swatches" style="margin-bottom:12px">
+    <div class="sw"><div class="c" style="background:#E6F2E7;display:grid;place-items:center"><span class="badge b-complete">Complete</span></div><div class="t"><b>Success</b><code>#1E5E28 on #E6F2E7</code><br>Complete, Open, Enrolled</div></div>
+    <div class="sw"><div class="c" style="background:#E4EDF9;display:grid;place-items:center"><span class="badge b-progress">In Progress</span></div><div class="t"><b>Info</b><code>#234F8F on #E4EDF9</code><br>In Progress, Required</div></div>
+    <div class="sw"><div class="c" style="background:#EFE8F8;display:grid;place-items:center"><span class="badge b-planned">Planned</span></div><div class="t"><b>Planned</b><code>#5B3E8E on #EFE8F8</code><br>In My Plan</div></div>
+    <div class="sw"><div class="c" style="background:#FFF1DC;display:grid;place-items:center"><span class="badge b-warn">Conflict</span></div><div class="t"><b>Warning (amber)</b><code>#7A4A00 on #FFF1DC</code><br>Conflicts, missing items</div></div>
+    <div class="sw"><div class="c" style="background:#EDEDED;display:grid;place-items:center"><span class="badge b-unfulfilled">Unfulfilled</span></div><div class="t"><b>Neutral</b><code>#3F3F3F on #EDEDED</code><br>Unfulfilled, Full, Closed</div></div>
+  </div>
+  <p class="t-14" style="margin-bottom:36px"><b>Errors and warnings use amber, not red</b>, so they never look like a brand button or link.</p>
+
+  <h3 class="h3">Typography · Inter, 7 sizes</h3>
+  <div class="card" style="margin-bottom:36px;padding:8px 20px">
+    <div class="type-row"><span class="spec">28 · Bold · 1.2</span><span class="t-28">Matador Compass</span></div>
+    <div class="type-row"><span class="spec">22 · Semibold · 1.25</span><span class="t-22">78 of 120 units</span></div>
+    <div class="type-row"><span class="spec">18 · Semibold · 1.3</span><span class="t-18">Term enrollment</span></div>
+    <div class="type-row"><span class="spec">16 · Regular · 1.45</span><span class="t-16">Body text and inputs. Sentence case for headings and buttons.</span></div>
+    <div class="type-row"><span class="spec">14 · Regular</span><span class="t-14">Secondary text, descriptions and table cells</span></div>
+    <div class="type-row"><span class="spec">13 · Regular</span><span class="t-13 muted">Metadata: Sec 02 · TuTh · 2:00 to 3:15 PM</span></div>
+    <div class="type-row" style="border:0"><span class="spec">12 · Semibold</span><span class="t-12 bold">Badges, captions and tab labels (smallest size)</span></div>
+  </div>
+
+  <h3 class="h3">Spacing, corners and tap sizes</h3>
+  <div class="grid grid-3" style="margin-bottom:36px">
+    <div class="card"><p class="label" style="margin-bottom:12px">4-point spacing scale</p><div class="space-row"><div><div class="sq" style="width:4px;height:4px"></div><label>4</label></div><div><div class="sq" style="width:8px;height:8px"></div><label>8</label></div><div><div class="sq" style="width:12px;height:12px"></div><label>12</label></div><div><div class="sq" style="width:16px;height:16px"></div><label>16</label></div><div><div class="sq" style="width:24px;height:24px"></div><label>24</label></div><div><div class="sq" style="width:32px;height:32px"></div><label>32</label></div></div></div>
+    <div class="card"><p class="label" style="margin-bottom:12px">Corners</p><div class="row" style="gap:16px;align-items:flex-end"><div><div style="width:56px;height:40px;border:2px solid var(--text);border-radius:3px"></div><label class="t-12 muted">3 · week blocks</label></div><div><div style="width:56px;height:40px;border:2px solid var(--text);border-radius:8px"></div><label class="t-12 muted">8 · buttons, inputs</label></div><div><div style="width:56px;height:40px;border:2px solid var(--text);border-radius:10px"></div><label class="t-12 muted">10 · cards</label></div><div><div style="width:56px;height:28px;border:2px solid var(--text);border-radius:99px"></div><label class="t-12 muted">pill · badges</label></div></div></div>
+    <div class="card"><p class="label" style="margin-bottom:12px">Tap targets</p><div class="row" style="gap:14px;align-items:center"><div style="width:44px;height:44px;border:2px dashed var(--primary);border-radius:8px;display:grid;place-items:center;font-size:12px;font-weight:700;color:var(--primary)">44</div><button class="btn btn-primary btn-lg" style="pointer-events:none">48 tall</button></div><p class="t-13 muted" style="margin-top:10px">Nothing you can tap is smaller than 44 × 44. Main actions are 48 tall.</p></div>
+  </div>
+
+  <h3 class="h3">Components</h3>
+  <div class="comp-grid" style="margin-bottom:36px">
+    <div class="comp"><p class="cap">Buttons and link</p><div class="row wrap" style="gap:10px"><button class="btn btn-primary">Enroll in 3 classes</button><button class="btn btn-secondary">Back to Home</button><button class="btn btn-added">✓ Added</button><button class="btn btn-primary" disabled>Disabled</button><a href="#style">Swap section ›</a></div><p class="t-13 muted" style="margin-top:10px">One primary (red) button per screen, for the main action.</p></div>
+    <div class="comp"><p class="cap">Inputs</p><div class="stack" style="gap:10px"><div class="field"><label>Default</label><input class="input" placeholder="Course, subject or requirement"></div><div class="field"><label>Error</label><input class="input error" value="4821"><span class="err">That code doesn't match this section.</span></div></div></div>
+    <div class="comp"><p class="cap">Banners</p><div class="stack" style="gap:10px"><div class="banner banner-hold"><div class="b-title">Financial aid hold</div>Missing verification document. <a href="#style">Resolve hold ›</a></div><div class="banner banner-warn"><div class="b-title">Schedule conflict</div>POLS 155 Sec 01 overlaps MATH 340. Swap a section to fix it.</div><div class="banner banner-success"><div class="b-title">Add code approved</div>Enter it in My Plan to enroll.</div></div></div>
+    <div class="comp"><p class="cap">Course card · chips · badges</p>
+      <div class="chips" style="margin-bottom:12px"><span class="chip">Filters (2)</span><span class="chip on">Spring 2027</span><span class="chip on">Open seats only <span class="x">×</span></span></div>
+      <div class="course" style="margin:0"><div class="course-head" style="cursor:default"><div class="grow"><div class="title">Course code · Course name</div><div class="meta">X units · Prereqs met</div><div class="row wrap"><span class="badge b-required">Required</span><span class="badge b-open">X sections · X open</span></div></div></div></div>
+      <div class="row wrap" style="margin-top:12px"><span class="badge b-complete">Complete</span><span class="badge b-progress">In Progress</span><span class="badge b-planned">Planned</span><span class="badge b-unfulfilled">Unfulfilled</span><span class="badge b-recommended">Recommended</span><span class="badge b-limited">4 seats left</span><span class="badge b-full">Full · Waitlist 3</span></div>
+    </div>
+  </div>
+
+  <h3 class="h3">Iconography</h3>
+  <p class="t-14 muted" style="margin-bottom:12px">One outline style, 1.8 stroke, rounded ends, 24 × 24 grid.</p>
+  <div class="icons" id="icons" style="margin-bottom:36px"></div>
+
+  <h3 class="h3">Rules</h3>
+  <ol class="rules">
+    <li>One primary (red) button per screen, for the main action.</li>
+    <li>Problems use amber, never red, so they don't look like a button or link.</li>
+    <li>Every status color comes with a text label, like "Full" or "Required". Color is never the only signal.</li>
+    <li>Status names match the DPR: Complete, In Progress, Planned, Unfulfilled.</li>
+    <li>Badges use a light tint of their status color with dark text from the same color.</li>
+    <li>No text smaller than 12 px, and no tap target smaller than 44 × 44 px.</li>
+  </ol>
+</div></section>
+
+<!-- EVALUATION -->
+<section class="sec" id="evaluation"><div class="container">
+  <div class="sec-head"><p class="eyebrow">Usability evaluation plan</p><h2>How we'll compare it to the current portal</h2><p>A heuristic evaluation plus a comparative usability study with 5 to 8 CSUN students, running the same tasks in SOLAR and in Matador Compass.</p></div>
+  <div class="grid grid-2">
+    <div class="card"><h3 class="h3">Student tasks</h3><ol class="clean"><li>Identify a remaining degree requirement</li><li>Find a course that satisfies it</li><li>Find an available section</li><li>Review prerequisites</li><li>Check that the section fits your schedule</li><li>Add it to your plan</li><li>Complete the simulated enrollment</li></ol>
+      <h3 class="h3" style="margin-top:20px">Instructor and admin tasks</h3><ol class="clean"><li>Find a section's roster and waitlist</li><li>Add a waitlisted student or send an add code</li><li>Create a section and assign an instructor</li><li>Close or hide a section</li></ol></div>
+    <div class="grid grid-2 keep" style="align-content:start">
+      <div class="metric"><div class="t-22">Clicks / taps</div><p class="t-13 muted">Current baseline: 6+ to enroll in one class</p></div>
+      <div class="metric"><div class="t-22">Time on task</div><p class="t-13 muted">Seconds from start to confirmation</p></div>
+      <div class="metric"><div class="t-22">Completion rate</div><p class="t-13 muted">Tasks finished without help</p></div>
+      <div class="metric"><div class="t-22">Errors</div><p class="t-13 muted">Wrong section, missed conflict, backtracking</p></div>
+      <div class="metric"><div class="t-22">Page navigations</div><p class="t-13 muted">Screens visited per task</p></div>
+      <div class="metric"><div class="t-22">Satisfaction</div><p class="t-13 muted">Post-task rating, 1 to 5</p></div>
+    </div>
+  </div>
+</div></section>
+
+<!-- DEMO GUIDE -->
+<section class="sec alt" id="demo"><div class="container">
+  <div class="sec-head"><p class="eyebrow">Demo guide</p><h2>Walk through all three roles</h2><p>This path touches every feature and shows the shared data moving between roles. Use "Reset demo data" in the sidebar to start over.</p></div>
+  <div class="cols-main">
+    <div class="card"><ol class="walk">
+      <li><b>Log in as the student</b> (<code>jsmith</code>). Home shows a financial aid hold, your enrollment time and degree progress.</li>
+      <li><b>Open Degree progress</b> and expand <i>GE D3/D4</i>. Tap <b>Sections</b> next to POLS 155 to jump into search, already filtered.</li>
+      <li><b>Add POLS 155 Sec 01.</b> It's flagged before you add it: it conflicts with MATH 340, which you're already enrolled in.</li>
+      <li><b>Clear the filter and add more:</b> COMP 380 Sec 02, COMP 333 Sec 02 and COMP 424 Sec 01 (missing prerequisite).</li>
+      <li><b>Open My Plan.</b> Swap POLS 155 to the online section to fix the conflict, then request an add code for COMP 424.</li>
+      <li><b>Try to enroll.</b> The hold blocks it. Resolve it from the banner (download, upload, then "Demo: approve now").</li>
+      <li><b>Enroll</b> in the ready classes and view your new schedule.</li>
+      <li><b>Log out and log in as the instructor</b> (<code>arivera</code>). See class status, the waitlist for COMP 380 Sec 01 and John's add code request. Send him a code.</li>
+      <li><b>Log in as the admin</b> (<code>emorales</code>). Create a new COMP 380 section, assign Dr. Rivera, check the student preview, then close or hide a section and see it change in search.</li>
+      <li><b>Back as the student,</b> the approved code shows on Home. Enter it in My Plan to enroll in COMP 424.</li>
+    </ol></div>
+    <div class="stack">
+      <div class="card"><h3 class="h3">Pages in the demo</h3><ul class="clean t-14"><li><b>All roles:</b> Log in, two-step verification, Forgot password</li><li><b>Student:</b> Home, Academics, Degree progress, Find courses, My Plan, Enrolled, Finances, Profile</li><li><b>Instructor:</b> My sections, Section roster, Needs action</li><li><b>Admin:</b> Course sections, Section detail, Create section, Override requests</li></ul></div>
+      <div class="card"><h3 class="h3">Try it on a phone</h3><p class="t-14 muted">Open the demo at phone width (or in your browser's device mode). The layout switches to a bottom tab bar, filters open in a bottom sheet, and cards stack in one column.</p></div>
+      <a class="btn btn-primary btn-lg btn-block" href="index.html">Open the demo</a>
+    </div>
+  </div>
+</div></section>
+
+<footer><div class="container">COMP 485 Group 7 · Matador Compass · California State University, Northridge · Fall 2026. A class prototype with simulated data; not affiliated with or connected to CSUN's systems.</div></footer>
+
+<script>
+  // Icon set (same paths as the app)
+  const P = {
+    home: '<path d="M3 10.5 12 3l9 7.5"/><path d="M5 9.5V20h5v-6h4v6h5V9.5"/>',
+    academics: '<path d="M2 8.5 12 4l10 4.5-10 4.5z"/><path d="M6 10.5V16c0 1.5 2.7 3 6 3s6-1.5 6-3v-5.5"/><path d="M22 8.5V14"/>',
+    finances: '<rect x="2.5" y="5.5" width="19" height="14" rx="2.5"/><path d="M2.5 10h19"/><path d="M16.5 15h2"/>',
+    profile: '<circle cx="12" cy="8" r="4"/><path d="M4 20.5c1.2-3.8 4.3-5.5 8-5.5s6.8 1.7 8 5.5"/>',
+    search: '<circle cx="11" cy="11" r="6.5"/><path d="m20 20-4.2-4.2"/>',
+    plan: '<path d="M3 4h2.2l2.3 11.2a1.5 1.5 0 0 0 1.5 1.3h8.6a1.5 1.5 0 0 0 1.5-1.2L20.5 8H6.1"/><circle cx="9.5" cy="20" r="1.2"/><circle cx="17" cy="20" r="1.2"/>',
+    progress: '<path d="M4 20V10"/><path d="M10 20V4"/><path d="M16 20v-7"/><path d="M21 20H3"/>',
+    bell: '<path d="M6 16V11a6 6 0 1 1 12 0v5l1.5 2h-15z"/><path d="M10 20.5a2 2 0 0 0 4 0"/>',
+    roster: '<circle cx="9" cy="8" r="3.5"/><path d="M2.5 19.5c.9-3.3 3.4-5 6.5-5s5.6 1.7 6.5 5"/><path d="M16 4.8a3.5 3.5 0 0 1 0 6.4"/><path d="M18 14.7c1.8.7 3 2.3 3.5 4.8"/>',
+    alert: '<path d="M12 3.5 2.5 20h19z"/><path d="M12 10v4.5"/><path d="M12 17.3v.2"/>',
+    check: '<path d="m5 12.5 4.5 4.5L19 7.5"/>',
+    swap: '<path d="M7 4 3.5 7.5 7 11"/><path d="M3.5 7.5H17"/><path d="m17 13 3.5 3.5L17 20"/><path d="M20.5 16.5H7"/>',
+    key: '<circle cx="8" cy="15" r="3.5"/><path d="m10.5 12.5 9-9M16.5 6.5l2.5 2.5M14 9l2 2"/>',
+    lock: '<rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/>',
+    eye: '<path d="M2.5 12S6 5.5 12 5.5 21.5 12 21.5 12 18 18.5 12 18.5 2.5 12 2.5 12z"/><circle cx="12" cy="12" r="3"/>',
+    compass: '<circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/>'
+  };
+  const names = { home: 'Home', academics: 'Academics', finances: 'Finances', profile: 'Profile', search: 'Search', plan: 'My Plan', progress: 'Degree progress', bell: 'Notifications', roster: 'Roster', alert: 'Warning', check: 'Success', swap: 'Swap section', key: 'Add code', lock: 'Closed', eye: 'Visibility', compass: 'Compass' };
+  const svg = (k, s = 24, c = 'currentColor') => `<svg width="${s}" height="${s}" viewBox="0 0 24 24" fill="none" stroke="${c}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${P[k]}</svg>`;
+  document.getElementById('icons').innerHTML = Object.keys(names).map(k => `<div>${svg(k, 28)}${names[k]}</div>`).join('');
+  document.querySelectorAll('[data-icon]').forEach(el => el.innerHTML = svg(el.dataset.icon, 26, '#fff'));
+  // lightbox
+  const lb = document.getElementById('lb');
+  document.querySelectorAll('.shot').forEach(b => b.addEventListener('click', () => { lb.querySelector('img').src = b.dataset.src; lb.querySelector('img').alt = b.querySelector('img').alt; lb.classList.add('on'); lb.querySelector('button').focus(); }));
+  lb.addEventListener('click', e => { if (e.target === lb || e.target.tagName === 'BUTTON') lb.classList.remove('on'); });
+  document.addEventListener('keydown', e => { if (e.key === 'Escape') lb.classList.remove('on'); });
+  // active toc
+  const links = [...document.querySelectorAll('.toc a')];
+  const obs = new IntersectionObserver(es => es.forEach(en => { if (en.isIntersecting) links.forEach(a => a.classList.toggle('on', a.getAttribute('href') === '#' + en.target.id)); }), { rootMargin: '-40% 0px -55% 0px' });
+  document.querySelectorAll('section.sec').forEach(s => obs.observe(s));
+</script>
+</body>
+</html>
