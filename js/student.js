@@ -12,22 +12,81 @@
   const linkList = items => `<ul class="list">${items.map(i => `<li><a class="link-row" href="${i[1] || '#'}" ${i[2] ? `data-act="${i[2]}"` : ''}><span>${esc(i[0])}</span>${chev}</a></li>`).join('')}</ul>`;
 
   /* ================= shared student actions ================= */
+  /* Plan model for MC.TERM: plan = primary choices, backups = { primary: backup }, cart = subset of plan ready to enroll */
+  const snapshot = () => { const S = st(); const o = JSON.stringify({ plan: S.plan, backups: S.backups, cart: S.cart, codes: S.codes }); return () => { Object.assign(st(), JSON.parse(o)); save(); App.rerender(); }; };
+  const backupOf = id => Object.keys(st().backups).find(k => st().backups[k] === id);
+  const enrollOpen = () => !!st().enrollOpen;
+  function replaceInPlan(oldId, newId) {
+    const S = st();
+    S.plan.splice(S.plan.indexOf(oldId), 1, newId);
+    const b = S.backups[oldId]; delete S.backups[oldId];
+    if (b && b !== newId) S.backups[newId] = b;
+    S.cart = S.cart.filter(x => x !== oldId);
+    delete S.codes[oldId];
+  }
   function addToPlan(id) {
-    const s = Store.section(id), p = st().plan;
-    const same = p.find(x => Store.section(x).course === s.course);
-    if (same) p.splice(p.indexOf(same), 1, id); else p.push(id);
+    const s = Store.section(id), S = st();
+    const undo = snapshot();
+    const asBackup = backupOf(id); if (asBackup) delete S.backups[asBackup];
+    const same = S.plan.find(x => Store.section(x).course === s.course);
+    if (same) replaceInPlan(same, id); else S.plan.push(id);
     save();
     const conflict = Store.conflictFor(id);
-    const undo = () => { const i = st().plan.indexOf(id); if (i > -1) st().plan.splice(i, 1); if (same) st().plan.push(same); save(); App.rerender(); };
-    UI.toast(conflict ? `${C(s.course)} added. It conflicts with ${C(conflict.course)}; fix it in My Plan.` : same ? `Swapped to ${C(s.course)} Sec ${s.sec}` : `${C(s.course)} Sec ${s.sec} added to My Plan`, undo);
+    UI.toast(conflict ? `${C(s.course)} planned. It conflicts with ${C(conflict.course)}; fix it in My Plan.` : same ? `Swapped to ${C(s.course)} Sec ${s.sec}` : `${C(s.course)} Sec ${s.sec} added to My Plan`, undo);
     App.rerender();
   }
   function removeFromPlan(id) {
-    const s = Store.section(id);
-    const i = st().plan.indexOf(id); if (i < 0) return;
-    st().plan.splice(i, 1); delete st().codes[id]; save();
-    UI.toast(`${C(s.course)} removed from My Plan`, () => { st().plan.splice(i, 0, id); save(); App.rerender(); });
+    const s = Store.section(id), S = st();
+    if (!S.plan.includes(id)) return;
+    const undo = snapshot();
+    S.plan = S.plan.filter(x => x !== id); S.cart = S.cart.filter(x => x !== id);
+    delete S.backups[id]; delete S.codes[id]; save();
+    UI.toast(`${C(s.course)} removed from My Plan`, undo);
     App.rerender();
+  }
+  function moveToCart(id, quiet) {
+    const S = st(), i = Store.planItemState(id);
+    if (!enrollOpen()) { UI.toast(`Your cart opens with your enrollment appointment: ${MC.student.appointment}`); return false; }
+    if (i.key !== 'ready') { if (!quiet) UI.toast(`${C(i.s.course)} can't go in the cart yet: ${i.label.toLowerCase()}.`); return false; }
+    if (!S.cart.includes(id)) S.cart.push(id);
+    if (!quiet) { save(); UI.toast(`${C(i.s.course)} Sec ${i.s.sec} moved to your cart`); App.rerender(); }
+    return true;
+  }
+  function moveAllToCart() {
+    const n = st().plan.filter(id => !st().cart.includes(id) && moveToCart(id, true)).length;
+    save(); UI.toast(n ? `${n} class${n > 1 ? 'es' : ''} moved to your cart` : 'Nothing else is ready yet'); App.rerender();
+  }
+  function removeFromCart(id) { st().cart = st().cart.filter(x => x !== id); save(); App.rerender(); }
+  function useBackup(id) {
+    const S = st(), b = S.backups[id];
+    if (!b) return;
+    const undo = snapshot();
+    replaceInPlan(id, b);
+    S.backups[b] = id; // the old first choice becomes the backup in case a seat opens
+    const bs = Store.section(b);
+    const carted = enrollOpen() && moveToCart(b, true);
+    save(); UI.toast(`Switched to backup ${C(bs.course)} Sec ${bs.sec}${carted ? ' and moved it to your cart' : ''}`, undo); App.rerender();
+  }
+  function backupSheet(id) {
+    const cur = Store.section(id), S = st();
+    const others = Store.state.sections.filter(s => s.course === cur.course && s.id !== id && !s.hidden && s.term === MC.TERM);
+    const rows = others.map(s => {
+      const conf = Store.conflictFor(s.id, S.plan.filter(x => x !== id));
+      const unavailable = s.closed || Store.seatsOpen(s) <= 0;
+      const isB = S.backups[id] === s.id;
+      return `<div class="section-row"><div><div class="s-title">${esc(secLine(s))}</div><div class="s-meta">${esc(secWhere(s))}</div>
+        <div class="row wrap" style="margin-top:6px">${conf ? badge('Conflict', 'b-conflict') : badge('Fits your schedule', 'b-success')} ${UI.seatBadge(s)}</div>
+        ${conf ? `<div class="s-warn">${icon('alert', 16)} Overlaps ${esc(C(conf.course))} (${esc(Store.dayStr(conf))} · ${esc(Store.fmtRange(conf))})</div>` : ''}</div>
+        ${isB ? `<button class="btn btn-added btn-sm" data-sact="clear">${icon('check', 16)} Backup</button>` : `<button class="btn btn-secondary btn-sm" data-sact="pick" data-id="${s.id}">${unavailable ? 'Set anyway' : 'Set as backup'}</button>`}</div>`;
+    }).join('') || '<div class="empty">No other sections of this course are offered this term. Try a different course that meets the same requirement.</div>';
+    UI.sheet({
+      title: `Backup for ${C(cur.course)}`,
+      body: `<p class="t-14 muted" style="margin-bottom:6px">First choice: ${esc(secLine(cur))}. If it's full or closed when your enrollment opens, you can switch to the backup in one tap.</p>${rows}`,
+      actions: {
+        pick(el) { S.backups[id] = el.dataset.id; save(); UI.closeSheet(); const b = Store.section(el.dataset.id); UI.toast(`Backup set: ${C(b.course)} Sec ${b.sec}`); App.rerender(); },
+        clear() { delete S.backups[id]; save(); UI.closeSheet(); UI.toast('Backup removed'); App.rerender(); }
+      }
+    });
   }
   function joinWaitlist(id) {
     const s = Store.section(id);
@@ -57,7 +116,7 @@
     UI.sheet({
       title: `Swap ${C(cur.course)} section`,
       body: `<p class="t-14 muted" style="margin-bottom:6px">Now in your plan: ${esc(secLine(cur))}</p>${rows}`,
-      actions: { pick(el) { const p = st().plan; p.splice(p.indexOf(id), 1, el.dataset.id); delete st().codes[id]; save(); UI.closeSheet(); const ns = Store.section(el.dataset.id); UI.toast(`Swapped to ${C(ns.course)} Sec ${ns.sec}`); App.rerender(); } }
+      actions: { pick(el) { replaceInPlan(id, el.dataset.id); save(); UI.closeSheet(); const ns = Store.section(el.dataset.id); UI.toast(`Swapped to ${C(ns.course)} Sec ${ns.sec}`); App.rerender(); } }
     });
   }
   function requestCodeSheet(id) {
@@ -93,7 +152,13 @@
     swap: el => swapSheet(el.dataset.id),
     reqcode: el => requestCodeSheet(el.dataset.id),
     applycode: el => applyCode(el.dataset.id, document.getElementById('code-' + el.dataset.id)?.value),
-    resolvehold: () => holdSheet()
+    resolvehold: () => holdSheet(),
+    tocart: el => moveToCart(el.dataset.id),
+    allcart: () => moveAllToCart(),
+    uncart: el => removeFromCart(el.dataset.id),
+    backup: el => backupSheet(el.dataset.id),
+    usebackup: el => useBackup(el.dataset.id),
+    togglewindow: () => { st().enrollOpen = !st().enrollOpen; if (!st().enrollOpen) st().cart = []; save(); UI.toast(st().enrollOpen ? 'Demo: your enrollment window is open' : 'Demo: enrollment window closed, cart cleared'); App.rerender(); }
   };
 
   /* ================= hold ================= */
@@ -227,7 +292,7 @@
                 <div class="card-head"><h2>To do list</h2><a href="#">View all</a></div>
                 <ul class="list">
                   ${s.hold.active ? `<li class="item">${badge('Missing document', 'b-warn')}<div class="title" style="margin-top:6px">Verification form · Financial Aid</div><div class="meta">Submit by Dec 15 · <a href="#" data-act="resolvehold">Resolve</a></div></li>` : ''}
-                  ${s.plan.length ? `<li class="item">${badge('Registration', 'b-neutral')}<div class="title" style="margin-top:6px">Enroll in ${s.plan.length} planned class${s.plan.length > 1 ? 'es' : ''}</div><div class="meta"><a href="#/s/plan">Review My Plan</a></div></li>` : ''}
+                  ${s.plan.length ? `<li class="item">${badge('Registration', 'b-neutral')}<div class="title" style="margin-top:6px">${s.enrollOpen ? `Enroll in your ${s.plan.length} planned class${s.plan.length > 1 ? 'es' : ''}` : `${s.plan.length} class${s.plan.length > 1 ? 'es' : ''} planned for ${MC.TERM}`}</div><div class="meta">${s.enrollOpen ? 'Your enrollment window is open' : 'Enrollment opens ' + esc(MC.student.appointment)} · <a href="#/s/plan">Open My Plan</a></div></li>` : ''}
                   <li class="item">${badge('Assignment', 'b-assignment')}<div class="title" style="margin-top:6px">Project 4 · COMP 322</div><div class="meta">Due Fri, Dec 4 at 11:59 PM</div></li>
                   <li class="item">${badge('Registration', 'b-neutral')}<div class="title" style="margin-top:6px">Accept or decline ${Object.values(s.awards).filter(v => v === 'Needs response').length} aid awards</div><div class="meta"><a href="#/s/finances">Open Finances</a></div></li>
                 </ul>
@@ -276,8 +341,8 @@
           </div>
           <div class="stack">
             <section class="card">
-              <div class="card-head"><h2>Enrollment</h2>${badge('Open now', 'b-open')}</div>
-              <p class="t-14 muted">Your enrollment appointment:</p><p class="bold" style="margin-bottom:14px">Tue, Dec 1 at 7:00 AM</p>
+              <div class="card-head"><h2>Enrollment</h2>${enrollOpen() ? badge('Open now', 'b-open') : badge('Not open yet', 'b-neutral')}</div>
+              <p class="t-14 muted">Your ${MC.TERM} enrollment appointment:</p><p class="bold" style="margin-bottom:14px">${esc(MC.student.appointment)}</p>
               <a class="btn btn-primary btn-lg btn-block" href="#/s/search">Find courses</a>
               ${linkList([['My Plan (' + s.plan.length + ')', '#/s/plan'], ['Registration planner', '#/s/dpr'], ['Enrollment appointments'], ['Winter enrollment'], ['CSU Fully Online']])}
             </section>
@@ -365,169 +430,220 @@
     if (f.days.length && (!s.days.length || !s.days.every(d => f.days.includes(d)))) return false;
     return true;
   }
-  function searchGroups(f) {
-    const q = (f.q || '').toLowerCase().replace(/\s+/g, ' ').trim();
-    const reqs = MC.requirements.filter(r => (f.req ? r.id === f.req : Store.reqStatus(r) !== 'Complete' && Store.reqStatus(r) !== 'In Progress' || r.id === 'UDCORE'));
-    const used = new Set();
-    const groups = [];
-    reqs.forEach(r => {
-      const cids = Object.keys(MC.courses).filter(cid => {
-        const c = MC.courses[cid];
-        if (!c.req.includes(r.id) || used.has(cid)) return false;
-        if (MC.student.completed[cid] || MC.student.inProgress.includes(cid)) return false;
-        const secs = visibleSections(cid).filter(s => sectionPasses(s, f));
-        if (!secs.length) return false;
-        if (f.applic.length && !f.applic.includes(Store.applicability(cid))) return false;
-        if (q) { const hay = `${C(cid)} ${c.subj}${c.num} ${c.title} ${r.name}`.toLowerCase(); if (!q.split(' ').every(w => hay.includes(w))) return false; }
-        return true;
-      });
-      cids.forEach(c => used.add(c));
-      if (cids.length) groups.push({ r, cids });
-    });
-    return groups;
-  }
-  function sectionRow(s) {
+  const DEPTS = { COMP: 'Computer Science', MATH: 'Mathematics', POLS: 'Political Science', 'CH S': 'Chicana/o Studies', AFRS: 'Africana Studies' };
+  const DAY_PILLS = [['M', 'Mo', 'Monday'], ['T', 'Tu', 'Tuesday'], ['W', 'We', 'Wednesday'], ['Th', 'Th', 'Thursday'], ['F', 'Fr', 'Friday'], ['S', 'Sa', 'Saturday']];
+  const MODES = ['In person', 'Hybrid', 'Online', 'Online asynchronous'];
+  const offered = () => Object.keys(MC.courses).filter(cid => visibleSections(cid).length);
+  const applicOk = (cid, f) => !f.applic.length || f.applic.includes(Store.applicability(cid));
+  const isSearching = f => !!(f.dept || f.num);
+
+  function secAction(s) {
     const S = st();
     const inPlan = S.plan.includes(s.id);
-    const enrolled = S.enrolled.includes(s.id);
-    const waiting = s.waitlist.includes('John Smith');
-    const sameCourse = S.plan.map(Store.section).find(x => x.course === s.course && x.id !== s.id);
     const enrolledCourse = S.enrolled.map(Store.section).find(x => x.course === s.course);
-    const conf = !inPlan && !enrolled ? Store.conflictFor(s.id) : null;
-    const pre = Store.prereqInfo(s.course);
+    const sameCourse = S.plan.map(Store.section).find(x => x.course === s.course && x.id !== s.id);
+    const waiting = s.waitlist.includes('John Smith');
     const full = Store.seatsOpen(s) <= 0;
-    let btn;
-    if (enrolled) btn = badge('Enrolled', 'b-enrolled');
-    else if (enrolledCourse) btn = `<span class="t-13 muted">Enrolled in Sec ${enrolledCourse.sec}</span>`;
-    else if (s.closed) btn = `<button class="btn btn-secondary btn-sm" disabled>Closed</button>`;
-    else if (inPlan) btn = `<button class="btn btn-added btn-sm" data-act="remove" data-id="${s.id}" aria-label="Added. Remove from My Plan">${icon('check', 18)} Added</button>`;
-    else if (full && waiting) btn = `<button class="btn btn-secondary btn-sm" data-act="unwait" data-id="${s.id}">On waitlist #${s.waitlist.indexOf('John Smith') + 1}</button>`;
-    else if (full) btn = `<button class="btn btn-secondary btn-sm" data-act="waitlist" data-id="${s.id}">Join waitlist</button>`;
-    else btn = `<button class="btn btn-primary btn-sm" data-act="add" data-id="${s.id}">${sameCourse ? 'Swap' : 'Add'}</button>`;
-    return `<div class="section-row"><div>
-      <div class="s-title">${esc(secLine(s))}</div><div class="s-meta">${esc(secWhere(s))}</div>
-      <div class="row wrap" style="margin-top:6px">${UI.seatBadge(s)}</div>
-      ${conf ? `<div class="s-warn">${icon('alert', 16)} Conflicts with ${esc(C(conf.course))} (${esc(Store.dayStr(conf))} · ${esc(Store.fmtRange(conf))})</div>` : ''}
-      ${!pre.ok && !inPlan && !enrolled ? `<div class="s-warn">${icon('alert', 16)} Requires ${esc(pre.missing.map(m => C(m.id)).join(', '))}. You'll need an add code from the instructor.</div>` : ''}
-    </div>${btn}</div>`;
+    if (S.enrolled.includes(s.id)) return badge('Enrolled', 'b-enrolled');
+    if (enrolledCourse) return `<span class="t-13 muted">Enrolled in ${enrolledCourse.sec}</span>`;
+    if (s.closed) return `<button class="btn btn-secondary btn-sm" disabled>Closed</button>`;
+    if (backupOf(s.id)) return badge('Backup', 'b-planned');
+    if (inPlan) return `<button class="btn btn-added btn-sm" data-act="remove" data-id="${s.id}" aria-label="Planned. Remove ${esc(C(s.course))}-${s.sec}">${icon('check', 16)} Added</button>`;
+    if (full && waiting) return `<button class="btn btn-secondary btn-sm" data-act="unwait" data-id="${s.id}">Waitlist #${s.waitlist.indexOf('John Smith') + 1}</button>`;
+    return `<button class="btn btn-secondary btn-sm" data-act="add" data-id="${s.id}" aria-label="${sameCourse ? 'Swap to' : 'Add'} ${esc(C(s.course))}-${s.sec}">${sameCourse ? 'Swap' : '+ Add'}</button>`;
+  }
+  function secWarnings(s) {
+    const S = st();
+    if (S.plan.includes(s.id) || S.enrolled.includes(s.id)) return [];
+    const out = [];
+    const conf = Store.conflictFor(s.id);
+    if (conf) out.push(`Conflicts with ${C(conf.course)} (${Store.dayStr(conf)} · ${Store.fmtRange(conf)})`);
+    const pre = Store.prereqInfo(s.course);
+    if (!pre.ok) out.push(`Requires ${pre.missing.map(m => C(m.id)).join(', ')}. You'll need an add code from the instructor.`);
+    return out;
+  }
+  function seatsText(s) {
+    if (s.closed) return 'Closed';
+    const o = Store.seatsOpen(s);
+    return o > 0 ? `${o} open` : `Full · ${s.waitlist.length} waitlist`;
+  }
+  function sectionTable(cid, f) {
+    const secs = visibleSections(cid);
+    const shown = secs.filter(s => sectionPasses(s, f));
+    const hiddenN = secs.length - shown.length;
+    if (!shown.length) return `<p class="t-13 muted" style="padding:6px 0 10px">No sections match your filters. <a href="#" data-act="clearfilters">Clear filters</a></p>`;
+    const last = n => n.split(' ').pop();
+    return `<table class="table responsive sec-table"><thead><tr><th>Course</th><th>Instructor</th><th>Days</th><th>Time</th><th>Mode</th><th>Seats</th><th><span class="sr-only">Action</span></th></tr></thead><tbody>
+      ${shown.map(s => { const w = secWarnings(s); return `<tr class="${w.length ? 'has-warn' : ''}">
+        <td data-label="Course" class="bold">${esc(C(s.course))}-${s.sec}</td>
+        <td data-label="Instructor">${esc(last(Store.instName(s.instructor)))}</td>
+        <td data-label="Days">${s.days.length ? s.days.map(d => DAY_PILLS.find(p => p[1] === d)[0]).join('') : '—'}</td>
+        <td data-label="Time">${esc(Store.fmtRange(s))}</td>
+        <td data-label="Mode">${esc(s.mode)}</td>
+        <td data-label="Seats" class="${Store.seatsOpen(s) <= 0 || s.closed ? 'muted' : ''}">${seatsText(s)}</td>
+        <td class="act">${secAction(s)}</td></tr>
+        ${w.length ? `<tr class="warn-row"><td colspan="7">${w.map(x => `<div class="s-warn">${icon('alert', 16)} ${esc(x)}</div>`).join('')}</td></tr>` : ''}`; }).join('')}
+      </tbody></table>
+      ${hiddenN ? `<p class="t-13 muted" style="padding:8px 0 4px">${hiddenN} more section${hiddenN > 1 ? 's' : ''} hidden by your filters.</p>` : ''}`;
   }
   function courseCard(cid, f) {
     const c = Store.course(cid);
-    const secs = visibleSections(cid);
-    const shown = secs.filter(s => sectionPasses(s, f));
-    const openN = secs.filter(s => !s.closed && Store.seatsOpen(s) > 0).length;
     const pre = Store.prereqInfo(cid);
     const isOpen = !!st().expanded[cid];
-    const inPlan = st().plan.some(id => Store.section(id).course === cid);
+    const inCart = st().plan.some(id => Store.section(id).course === cid);
     return `<div class="course ${isOpen ? 'open' : ''}" id="c-${cid}">
       <button class="course-head" data-act="expand" data-id="${cid}" aria-expanded="${isOpen}">
-        <div class="grow"><div class="title">${esc(C(cid))} · ${esc(c.title)}</div>
-        <div class="meta">${c.units} units · ${pre.ok ? esc(pre.summary) : '<span class="warn-text">' + esc(pre.summary) + '</span>'}</div>
-        <div class="row wrap">${UI.applicBadge(Store.applicability(cid))}${badge(`${secs.length} section${secs.length > 1 ? 's' : ''} · ${openN} open`, openN ? 'b-open' : 'b-full')}${inPlan ? badge('In My Plan', 'b-planned') : ''}</div></div>
-        ${icon('chevdown', 20, 'caret')}
+        <div class="grow"><div class="title">${esc(C(cid))}${inCart ? ' ' + badge(st().cart.some(id => Store.section(id).course === cid) ? 'In cart' : 'Planned', 'b-planned') : ''}</div>
+        <div class="meta" style="margin-bottom:0">${esc(c.title)} · ${c.units} units · ${pre.ok ? esc(pre.summary) : '<span class="warn-text">' + esc(pre.summary) + '</span>'}</div></div>
+        ${icon('chevdown', 18, 'caret')}
       </button>
-      ${isOpen ? `<div class="course-body"><p class="course-desc">${esc(c.desc || '')}</p>
-        <p class="prereq-line">${pre.list.length ? '<b>Prereq:</b> ' + pre.list.map(p => `<span class="${p.state === 'missing' ? 'warn-text' : ''}">${esc(p.text)}</span>`).join(', ') : '<b>Prereq:</b> None'}</p>
-        ${shown.map(sectionRow).join('')}
-        ${shown.length < secs.length ? `<p class="t-13 muted" style="padding:10px 0;border-top:1px solid var(--divider)">${secs.length - shown.length} more section(s) hidden by your filters.</p>` : ''}
-      </div>` : ''}
+      ${isOpen ? `<div class="course-body">${sectionTable(cid, f)}</div>` : ''}
     </div>`;
   }
-  function filterChips(f) {
-    const reqName = f.req ? MC.requirements.find(r => r.id === f.req)?.name.split(':')[0] : '';
-    const nf = f.modes.length + f.days.length + f.applic.length;
-    return `<button class="chip" data-act="filters">${icon('filter', 16)} Filters${nf ? ` (${nf})` : ''}</button>
-      <span class="chip on" title="Term">${MC.TERM}</span>
-      <button class="chip ${f.openOnly ? 'on' : ''}" data-act="toggleopen">Open seats only${f.openOnly ? ' <span class="x">×</span>' : ''}</button>
-      ${reqName ? `<button class="chip on" data-act="clearreq">${esc(reqName)} <span class="x">×</span></button>` : ''}
-      ${f.modes.map(m => `<button class="chip on" data-act="rmfilter" data-k="modes" data-v="${esc(m)}">${esc(m)} <span class="x">×</span></button>`).join('')}
-      ${f.days.length ? `<button class="chip on" data-act="rmfilter" data-k="days" data-v="*">${f.days.join(' ')} only <span class="x">×</span></button>` : ''}
-      ${f.applic.map(m => `<button class="chip on" data-act="rmfilter" data-k="applic" data-v="${esc(m)}">${esc(m)} <span class="x">×</span></button>`).join('')}`;
+  function reqBadge(r) {
+    const status = Store.reqStatus(r);
+    if (status === 'Complete') return ['Met', 'b-complete', 'met'];
+    if (status === 'In Progress') return ['In progress', 'b-progress', 'progress'];
+    if (status === 'Planned') return ['Planned', 'b-planned', 'planned'];
+    const need = r.units ? r.units - (r.unitsHave || 0) : 0;
+    return [need ? `Needs ${need} units` : 'Not met', 'b-warn', 'needs'];
+  }
+  function reqRow(r, f) {
+    const [label, cls, dot] = reqBadge(r);
+    const open = !!st().reqOpen[r.id];
+    const status = Store.reqStatus(r);
+    const cids = offered().filter(cid => MC.courses[cid].req.includes(r.id) && !MC.student.completed[cid] && !MC.student.inProgress.includes(cid) && applicOk(cid, f));
+    let body = '';
+    if (open) {
+      if (status === 'Complete' || status === 'In Progress') body = `<p class="t-14 muted">${esc(r.detail || '')}</p>`;
+      else body = `${r.note ? `<p class="t-14 muted" style="margin-bottom:4px">${esc(r.note)}</p>` : ''}
+        <p class="t-13 faint" style="margin-bottom:10px">${cids.length ? 'Courses that count toward this requirement. Open one to see its sections.' : 'No courses offered this term match your filters.'}</p>
+        ${cids.map(cid => courseCard(cid, f)).join('')}`;
+    }
+    return `<li class="req-item ${open ? 'open' : ''}" id="r-${r.id}">
+      <button class="req-head" data-act="reqtoggle" data-id="${r.id}" aria-expanded="${open}">
+        <span class="req-dot ${dot}" aria-hidden="true">${dot === 'met' ? icon('check', 14) : ''}</span>
+        <span class="grow">${esc(r.name)}</span>
+        ${badge(label, cls)}${icon('chevdown', 16, 'caret')}
+      </button>
+      ${open ? `<div class="req-body">${body}</div>` : ''}
+    </li>`;
+  }
+  function cartCard() {
+    const S = st();
+    const secs = S.plan.map(Store.section);
+    const units = secs.reduce((a, s) => a + Store.course(s.course).units, 0);
+    const collapsed = !!S.cartCollapsed;
+    const open = enrollOpen();
+    const fmt = s => s.days.length ? s.days.map(d => DAY_PILLS.find(p => p[1] === d)[0]).join('') + ' ' + Store.fmtTime(s.start) : 'Online asynchronous';
+    return `<section class="card cart-card">
+      <div class="card-head" style="align-items:center;margin-bottom:${collapsed ? 0 : 'var(--s3)'}"><div><h2>My Plan</h2><p class="t-13 muted">${MC.TERM}</p></div>
+        <div class="row" style="gap:6px"><span class="badge b-progress">${secs.length}</span>
+        <button class="icon-btn" data-act="cartcollapse" aria-expanded="${!collapsed}" aria-label="${collapsed ? 'Show' : 'Hide'} plan" style="width:36px;height:36px">${icon('chevdown', 18, collapsed ? '' : 'flip')}</button></div></div>
+      ${collapsed ? '' : `${secs.length ? `<ul class="cart-list">${secs.map(s => { const b = S.backups[s.id] && Store.section(S.backups[s.id]); return `<li><div><div class="bold t-14">${esc(C(s.course))}-${s.sec}${S.cart.includes(s.id) ? ' ' + badge('In cart', 'b-ready') : ''}</div><div class="t-13 muted">${fmt(s)}</div>${b ? `<div class="t-12 faint">Backup: ${b.sec} · ${fmt(b)}</div>` : ''}</div>
+          <button class="icon-btn" data-act="remove" data-id="${s.id}" aria-label="Remove ${esc(C(s.course))}-${s.sec} from plan" style="width:36px;height:36px">${icon('x', 16)}</button></li>`; }).join('')}</ul>
+        <p class="t-13 muted" style="margin:10px 0 12px">${units} units planned · ${open ? `${S.cart.length} in cart` : `Enrollment opens ${esc(MC.student.appointment)}`}</p>
+        <a class="btn ${open ? 'btn-primary' : 'btn-secondary'} btn-block" href="#/s/plan">${open ? 'Go to cart and enroll' : 'Open My Plan'}</a>`
+        : `<p class="t-14 muted">Nothing planned yet. Add sections from the requirements below.</p>`}`}
+    </section>`;
+  }
+  function findForm(f) {
+    const depts = [...new Set(offered().map(cid => MC.courses[cid].subj))].sort();
+    const nums = offered().filter(cid => !f.dept || MC.courses[cid].subj === f.dept).map(cid => MC.courses[cid].num);
+    const mode = f.modes[0] || '';
+    const nf = f.applic.length + (f.openOnly ? 1 : 0);
+    return `<form class="card find-card" id="findForm">
+      <div class="card-head"><h2>Find a class</h2></div>
+      <div class="find-grid">
+        <div class="field"><label for="f-term">Session</label><select class="select" id="f-term"><option>${MC.TERM}</option></select></div>
+        <div class="field"><label for="f-dept">Department</label><select class="select" id="f-dept"><option value="">All departments</option>${depts.map(d => `<option value="${esc(d)}" ${f.dept === d ? 'selected' : ''}>${esc(DEPTS[d] || d)} (${esc(d)})</option>`).join('')}</select></div>
+        <div class="field"><label for="f-num">Course number</label><input class="input" id="f-num" list="f-nums" inputmode="numeric" placeholder="e.g. 380" value="${esc(f.num || '')}" autocomplete="off"><datalist id="f-nums">${nums.map(n => `<option value="${esc(n)}">`).join('')}</datalist></div>
+        <div class="field"><label for="f-mode">Instruction mode</label><select class="select" id="f-mode"><option value="">Any mode</option>${MODES.map(m => `<option ${mode === m ? 'selected' : ''}>${m}</option>`).join('')}</select></div>
+        <div class="field span-2"><span class="label" id="f-days-l">Days of the week</span>
+          <div class="day-pills" role="group" aria-labelledby="f-days-l">${DAY_PILLS.map(([l, v, n]) => `<button type="button" class="${f.days.includes(v) ? 'on' : ''}" aria-pressed="${f.days.includes(v)}" aria-label="${n}" data-act="daypill" data-d="${v}">${l}</button>`).join('')}</div></div>
+      </div>
+      <div class="row between" style="margin-top:16px;gap:12px">
+        <button type="button" class="btn btn-secondary" data-act="filters">${icon('filter', 16)} Additional filters${nf ? ` (${nf})` : ''}</button>
+        <button type="submit" class="btn btn-primary" style="min-width:120px">Search</button>
+      </div>
+    </form>`;
+  }
+  function browseHTML(f) {
+    const met = MC.requirements.filter(r => Store.reqStatus(r) === 'Complete').length;
+    return `<section class="card req-card">
+      <div class="card-head req-card-head"><div><h2>Degree requirements</h2><p class="t-14 muted">Pulled from your degree progress report</p></div><span class="badge b-unfulfilled">${met} of ${MC.requirements.length} met</span></div>
+      <ul class="req-list">${MC.requirements.map(r => reqRow(r, f)).join('')}</ul>
+    </section>`;
   }
   function resultsHTML(f) {
-    const groups = searchGroups(f);
-    if (!groups.length) return `<div class="card empty"><div class="t-18">No courses match</div>Try removing a filter${f.openOnly ? ' or turn off <b>Open seats only</b>' : ''}.<div style="margin-top:12px"><button class="btn btn-secondary btn-sm" data-act="clearall">Clear filters</button></div></div>`;
-    return groups.map(g => {
-      const status = Store.reqStatus(g.r);
-      return `<section class="req-group"><div class="req-group-head"><h3>${esc(g.r.name.split(':')[0])}</h3><span>${esc((g.r.choose || '').replace(/ · /, ' · '))} ${status === 'Planned' ? '· Planned' : ''}</span></div>${g.cids.map(cid => courseCard(cid, f)).join('')}</section>`;
-    }).join('');
-  }
-  function planSummaryCard() {
-    const S = st();
-    const items = S.plan.map(Store.planItemState);
-    const units = items.reduce((a, i) => a + Store.course(i.s.course).units, 0);
-    return `<section class="card" style="position:sticky;top:24px">
-      <div class="card-head"><h2>My Plan</h2><span class="t-13 muted">${items.length} classes · ${units} units</span></div>
-      ${items.length ? `<ul class="list">${items.map(i => `<li class="row between" style="padding:10px 0;gap:10px"><div class="grow"><div class="bold t-14">${esc(C(i.s.course))} · Sec ${i.s.sec}</div><div class="t-13 muted">${esc(Store.dayStr(i.s))} · ${esc(Store.fmtRange(i.s))}</div></div>${badge(i.label, 'b-' + i.key)}</li>`).join('')}</ul>
-        <a class="btn btn-secondary btn-block" style="margin-top:12px" href="#/s/plan">Review My Plan</a>`
-        : `<p class="t-14 muted">Add sections here as you browse. Conflicts and missing prerequisites are flagged as soon as you add them.</p>`}
-      ${S.enrolled.length ? `<hr class="divider"><p class="eyebrow" style="margin-bottom:6px">Already enrolled</p>${S.enrolled.map(id => { const s = Store.section(id); return `<div class="t-14" style="padding:4px 0">${esc(C(s.course))} Sec ${s.sec} <span class="muted">· ${esc(Store.dayStr(s))} ${esc(Store.fmtRange(s))}</span></div>`; }).join('')}` : ''}
+    const num = (f.num || '').trim().toUpperCase();
+    const cids = offered().filter(cid => { const c = MC.courses[cid]; return (!f.dept || c.subj === f.dept) && (!num || c.num.toUpperCase().startsWith(num)) && applicOk(cid, f); });
+    return `<section class="card">
+      <div class="card-head" style="align-items:center"><div><h2>Search results</h2><p class="t-14 muted">${cids.length} course${cids.length === 1 ? '' : 's'}${f.dept ? ' in ' + esc(DEPTS[f.dept] || f.dept) : ''}${num ? ' matching ' + esc(num) : ''}</p></div>
+        <button class="btn btn-ghost" data-act="clearsearch">Browse by requirement</button></div>
+      ${cids.length ? cids.map(cid => courseCard(cid, f)).join('') : `<div class="empty">No courses match. <a href="#" data-act="clearsearch">Browse by requirement</a> instead.</div>`}
     </section>`;
   }
 
   App.route('/s/search', 'student', ({ query }) => {
-    const f = st().filters;
+    const S = st();
+    const f = S.filters;
+    S.reqOpen = S.reqOpen || {};
+    f.dept = f.dept || ''; f.num = f.num || '';
+    let scrollTarget = null;
     if (query.req !== undefined || query.q !== undefined) {
-      if (query.req !== undefined) f.req = query.req;
-      f.q = query.q || '';
-      if (query.q) { f.openOnly = false; searchGroups(f).forEach(x => x.cids.forEach(c => st().expanded[c] = true)); }
+      f.dept = ''; f.num = '';
+      if (query.req) { S.reqOpen[query.req] = true; scrollTarget = 'r-' + query.req; }
+      if (query.q) { const cid = Object.keys(MC.courses).find(c => C(c) === query.q); if (cid) { S.expanded[cid] = true; f.openOnly = false; scrollTarget = 'c-' + cid; } }
       save();
       history.replaceState(null, '', '#/s/search');
     }
     const actions = {
       ...sharedActions,
-      expand(el) { st().expanded[el.dataset.id] = !st().expanded[el.dataset.id]; save(); App.rerender(); },
-      toggleopen() { f.openOnly = !f.openOnly; save(); App.rerender(); },
-      clearreq() { f.req = ''; save(); App.go('#/s/search'); },
-      rmfilter(el) { const k = el.dataset.k; f[k] = el.dataset.v === '*' ? [] : f[k].filter(x => x !== el.dataset.v); save(); App.rerender(); },
-      clearall() { Object.assign(f, { q: '', openOnly: false, modes: [], days: [], req: '', applic: [] }); save(); App.go('#/s/search'); },
+      expand(el) { S.expanded[el.dataset.id] = !S.expanded[el.dataset.id]; save(); App.rerender(); },
+      reqtoggle(el) { S.reqOpen[el.dataset.id] = !S.reqOpen[el.dataset.id]; save(); App.rerender(); },
+      cartcollapse() { S.cartCollapsed = !S.cartCollapsed; save(); App.rerender(); },
+      daypill(el) { const on = !el.classList.contains('on'); el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); },
+      clearsearch(el, e) { e && e.preventDefault(); f.dept = ''; f.num = ''; save(); App.rerender(); },
+      clearfilters(el, e) { e && e.preventDefault(); Object.assign(f, { openOnly: false, modes: [], days: [], applic: [] }); save(); App.rerender(); },
       filters() { filterSheet(f); }
     };
     return {
       title: 'Find courses', actions,
       html: `<div class="page">
-        <div class="page-head"><div><h1 class="t-28">Find courses</h1><div class="sub">${MC.TERM} · Results grouped by what you still need for your degree</div></div>
-          <a class="btn btn-secondary show-mobile" href="#/s/plan" style="border-color:var(--primary);color:var(--primary)">My Plan (${st().plan.length})</a></div>
+        <div class="page-head"><div><h1 class="t-28">Find courses</h1><div class="sub">${MC.TERM} · Browse by what you still need for your degree, or search directly</div></div></div>
         ${holdBanner('style="margin-bottom:16px"')}
-        <div class="cols-main">
-          <div>
-            <label class="search" style="margin-bottom:12px">${icon('search', 20)}<span class="sr-only">Search</span><input id="q" type="search" placeholder="Course, subject or requirement" value="${esc(f.q)}" autocomplete="off"></label>
-            <div class="chips" style="margin-bottom:20px" id="chips">${filterChips(f)}</div>
-            <div id="results">${resultsHTML(f)}</div>
-          </div>
-          <div class="hide-mobile">${planSummaryCard()}</div>
-        </div></div>`,
+        <div class="find-top">${findForm(f)}${cartCard()}</div>
+        ${isSearching(f) ? resultsHTML(f) : browseHTML(f)}
+      </div>`,
       after(root) {
-        const q = root.querySelector('#q');
-        let tmr;
-        q.addEventListener('input', () => { clearTimeout(tmr); tmr = setTimeout(() => { f.q = q.value; save(); root.querySelector('#results').innerHTML = resultsHTML(f); }, 120); });
+        root.querySelector('#findForm').addEventListener('submit', e => {
+          e.preventDefault();
+          const v = id => root.querySelector(id).value;
+          f.dept = v('#f-dept'); f.num = v('#f-num').trim();
+          f.modes = v('#f-mode') ? [v('#f-mode')] : [];
+          f.days = [...root.querySelectorAll('.day-pills .on')].map(b => b.dataset.d);
+          save(); App.rerender();
+        });
+        root.querySelector('#f-dept').addEventListener('change', e => { f.dept = e.target.value; });
+        if (scrollTarget) setTimeout(() => document.getElementById(scrollTarget)?.scrollIntoView({ block: 'center' }), 0);
       }
     };
   });
 
   function filterSheet(f) {
-    const modes = ['In person', 'Hybrid', 'Online', 'Online asynchronous'];
     const applic = ['Required', 'Recommended', 'Potentially Applicable'];
-    const reqs = MC.requirements.filter(r => r.base === 'Unfulfilled');
     const ck = (name, v, on) => `<label class="check"><input type="checkbox" name="${name}" value="${esc(v)}" ${on ? 'checked' : ''}> ${esc(v)}</label>`;
     UI.sheet({
-      title: 'Filters',
-      body: `<div class="field" style="margin-bottom:16px"><label for="freq">Degree requirement</label><select class="select" id="freq"><option value="">All requirements I still need</option>${reqs.map(r => `<option value="${r.id}" ${f.req === r.id ? 'selected' : ''}>${esc(r.name.split(':')[0])}</option>`).join('')}</select></div>
-        <p class="label">Counts toward my degree</p>${applic.map(a => ck('applic', a, f.applic.includes(a))).join('')}
-        <hr class="divider"><p class="label">Instruction mode</p>${modes.map(m => ck('modes', m, f.modes.includes(m))).join('')}
-        <hr class="divider"><p class="label" style="margin-bottom:8px">Meets only on</p>
-        <div class="days" style="grid-template-columns:repeat(5,1fr)">${DAYS.map(d => `<button type="button" class="${f.days.includes(d) ? 'on' : ''}" data-sact="day" data-d="${d}">${d}</button>`).join('')}</div>
+      title: 'Additional filters',
+      body: `<p class="label">Counts toward my degree</p>${applic.map(a => ck('applic', a, f.applic.includes(a))).join('')}
         <hr class="divider">${ck('open', 'Open seats only', f.openOnly).replace('value="Open seats only"', 'value="1"')}`,
-      foot: `<button class="btn btn-quiet" data-sact="clear">Clear all</button><button class="btn btn-primary" data-sact="apply">Show results</button>`,
+      foot: `<button class="btn btn-quiet" data-sact="clear">Clear all</button><button class="btn btn-primary" data-sact="apply">Apply</button>`,
       actions: {
-        day(el) { el.classList.toggle('on'); },
-        clear(el, e, sc) { sc.querySelectorAll('input[type=checkbox]').forEach(i => i.checked = false); sc.querySelectorAll('.days .on').forEach(b => b.classList.remove('on')); sc.querySelector('#freq').value = ''; },
+        clear(el, e, sc) { sc.querySelectorAll('input[type=checkbox]').forEach(i => i.checked = false); },
         apply(el, e, sc) {
           f.applic = [...sc.querySelectorAll('input[name=applic]:checked')].map(i => i.value);
-          f.modes = [...sc.querySelectorAll('input[name=modes]:checked')].map(i => i.value);
-          f.days = [...sc.querySelectorAll('.days .on')].map(b => b.dataset.d);
           f.openOnly = sc.querySelector('input[name=open]').checked;
-          f.req = sc.querySelector('#freq').value;
           save(); UI.closeSheet(); App.rerender();
         }
       }
@@ -544,43 +660,90 @@
       <div class="hours">${hours.map(h => `<span style="top:${y(h * 60)}px">${h > 12 ? h - 12 + 'p' : h + (h === 12 ? 'p' : 'a')}</span>`).join('')}</div>
       ${DAYS.map(d => `<div class="col">${hours.map(h => `<div class="gl" style="top:${y(h * 60)}px"></div>`).join('')}${blocks(d)}</div>`).join('')}</div>`;
   }
-  App.route('/s/plan', 'student', () => {
+  const termSeg = (base, term) => `<div class="seg" role="tablist" aria-label="Term"><a role="tab" aria-selected="${term === 'current'}" href="${base}?term=current" class="${term === 'current' ? 'on' : ''}">${MC.CURRENT_TERM}</a><a role="tab" aria-selected="${term === 'next'}" href="${base}?term=next" class="${term === 'next' ? 'on' : ''}">${MC.TERM}</a></div>`;
+  const legend = `<div class="legend" style="margin-bottom:10px"><span><i style="background:var(--success-tint);border:1px solid #C8E2CB"></i>Enrolled</span><span><i style="background:var(--primary-tint);border:1px solid var(--primary-tint-2)"></i>Planned</span><span><i style="background:var(--warn-tint);border:1.5px solid var(--warn-mid)"></i>Conflict</span></div>`;
+
+  App.route('/s/plan', 'student', ({ query }) => {
     const S = st();
+    const term = query.term === 'current' ? 'current' : 'next';
+
+    /* ----- current term: enrolled only ----- */
+    if (term === 'current') {
+      const cur = MC.currentSchedule.map(c => ({ s: { course: c.course, days: c.days, start: c.start, end: c.end }, c }));
+      const units = [...new Set(MC.currentSchedule.map(c => c.course))].reduce((a, cid) => a + Store.course(cid).units, 0);
+      return {
+        title: 'My Plan', actions: sharedActions,
+        html: `<div class="page narrow">
+          <div class="page-head"><div><h1 class="t-28">My Plan</h1><div class="sub">${MC.CURRENT_TERM} · in progress · ${units} units</div></div>${termSeg('#/s/plan', term)}</div>
+          <div class="stack">
+            <section class="card"><div class="card-head"><h2>Your week</h2><span class="t-13 muted">8 AM to 10 PM</span></div>
+              ${weekGrid(cur.filter(x => x.s.start != null).map(x => ({ s: x.s, kind: 'enrolled' })))}</section>
+            <section class="card"><div class="card-head"><h2>Enrolled</h2>${badge(MC.currentSchedule.length + ' classes', 'b-enrolled')}</div>
+              <ul class="list">${cur.map(({ c }) => `<li class="item"><div class="title">${esc(c.label || C(c.course))} · ${esc(Store.course(c.course).title)}</div><div class="meta">${c.type} · ${c.days.length ? c.days.join('') + ' · ' + Store.fmtRange(c) : 'No set time'} · ${esc(c.where)}</div></li>`).join('')}</ul>
+              <p class="t-13 muted" style="margin-top:10px">This term is in progress. Drops and withdrawals go through Records and requests on Academics.</p></section>
+          </div></div>`
+      };
+    }
+
+    /* ----- next term: enrolled + planned + cart ----- */
+    const open = enrollOpen();
+    const blocked = S.hold.active;
     const items = S.plan.map(Store.planItemState);
-    const ready = items.filter(i => i.key === 'ready');
+    const planned = items.filter(i => !S.cart.includes(i.s.id));
+    const cart = items.filter(i => S.cart.includes(i.s.id));
+    const cartReady = cart.filter(i => i.key === 'ready');
+    const enrolled = S.enrolled.map(Store.section);
+    const unitsOf = list => list.reduce((a, s) => a + Store.course(s.course).units, 0);
+    const movable = planned.filter(i => i.key === 'ready');
     const conflicts = items.filter(i => i.key === 'conflict');
-    const needs = items.filter(i => i.key === 'needs');
-    const units = items.reduce((a, i) => a + Store.course(i.s.course).units, 0);
-    const readyUnits = ready.reduce((a, i) => a + Store.course(i.s.course).units, 0);
     const gridItems = [
-      ...S.enrolled.map(id => ({ s: Store.section(id), kind: 'enrolled' })),
+      ...enrolled.map(s => ({ s, kind: 'enrolled' })),
       ...items.map(i => ({ s: i.s, kind: i.key === 'conflict' ? 'conflict' : 'planned' }))
     ];
     const asyncs = gridItems.filter(g => g.s.start == null);
-    const blocked = S.hold.active;
     const myReq = id => Store.state.requests.find(r => r.sectionId === id && r.student === 'John Smith');
 
-    const card = i => {
+    const backupLine = i => {
+      const b = S.backups[i.s.id] && Store.section(S.backups[i.s.id]);
+      if (!b) return `<div class="backup-line"><span class="muted">No backup section.</span> <a href="#" data-act="backup" data-id="${i.s.id}">Pick a backup ›</a></div>`;
+      const bi = Store.planItemState(b.id);
+      const bConf = Store.conflictFor(b.id, S.plan.filter(x => x !== i.s.id));
+      const primaryBad = ['full', 'closed', 'conflict'].includes(i.key) && !bConf;
+      return `<div class="backup-line ${primaryBad ? 'suggest' : ''}">
+        <div><span class="bold">Backup:</span> Sec ${b.sec} · ${esc(Store.dayStr(b))} ${esc(Store.fmtRange(b))} · ${UI.seatBadge(b)}${bConf ? ' ' + badge('Conflict', 'b-conflict') : ''}</div>
+        <div class="row" style="gap:12px;margin-top:4px">${primaryBad ? `<a href="#" data-act="usebackup" data-id="${i.s.id}" class="bold">Use backup${open && bi.key === 'ready' && !bConf ? ' and move to cart' : ''} ›</a>` : ''}<a href="#" data-act="backup" data-id="${i.s.id}">Change</a></div>
+      </div>`;
+    };
+
+    const card = (i, inCart) => {
       const s = i.s, c = Store.course(s.course);
       const req = myReq(s.id);
       const preTxt = i.pre.list.length ? (i.pre.ok ? (i.pre.list.some(p => p.state === 'progress') ? 'Prereq in progress, accepted' : 'Prereq met') : 'Missing prereq') : 'No prerequisites';
-      return `<div class="plan-item ${i.key === 'conflict' ? 'card warn-outline' : ''}" style="${i.key === 'conflict' ? 'margin:8px 0;border-radius:var(--r-lg)' : ''}">
+      let primary = '';
+      if (inCart) primary = `<a href="#" data-act="uncart" data-id="${s.id}">Back to planned</a>`;
+      else if (open && i.key === 'ready') primary = `<button class="btn btn-primary btn-sm" data-act="tocart" data-id="${s.id}">${icon('plan', 16)} Move to cart</button>`;
+      return `<div class="plan-item ${i.key === 'conflict' ? 'warn-outline' : ''}">
         <div class="row between" style="align-items:flex-start"><div class="grow"><div class="bold">${esc(C(s.course))} · ${esc(c.title)}</div>
           <div class="t-13 muted">${esc(secLine(s))}</div><div class="t-13 muted">${esc(secWhere(s))} · ${c.units} units</div></div>
           ${badge(i.label, 'b-' + i.key)}</div>
         <div class="t-13" style="margin-top:8px"><span class="${i.pre.ok ? 'ok-text' : 'warn-text'}">${esc(preTxt)}</span>${i.pre.list.length ? ' · ' + esc(i.pre.list.map(p => p.text).join(', ')) : ''}</div>
-        ${i.pre.list.some(p => p.state === 'progress') && i.pre.ok ? `<div class="t-13 muted">You're taking ${esc(i.pre.list.filter(p => p.state === 'progress').map(p => C(p.id)).join(', '))} this term, so it counts. Pass it with a C or better to keep your seat.</div>` : ''}
         ${i.key === 'conflict' ? `<div class="s-warn t-13 warn-text" style="margin-top:6px;display:flex;gap:6px">${icon('alert', 16)} Overlaps ${esc(C(i.conflict.course))} (${esc(Store.dayStr(i.conflict))} · ${esc(Store.fmtRange(i.conflict))})</div>` : ''}
-        ${i.key === 'full' ? `<div class="t-13 warn-text" style="margin-top:6px">This section filled up. Swap sections or join the waitlist.</div>` : ''}
+        ${i.key === 'full' ? `<div class="t-13 warn-text" style="margin-top:6px">This section is full. Use your backup, swap sections or ${s.waitlist.includes('John Smith') ? `you're #${s.waitlist.indexOf('John Smith') + 1} on the waitlist.` : `<a href="#" data-act="waitlist" data-id="${s.id}">join the waitlist</a>.`}</div>` : ''}
+        ${i.key === 'closed' ? `<div class="t-13 warn-text" style="margin-top:6px">This section was closed. Use your backup or swap sections.</div>` : ''}
         ${i.key === 'needs' || i.key === 'full' ? `<div style="margin-top:10px">
-            <div class="row" style="gap:8px"><input class="input" id="code-${s.id}" placeholder="Add code" inputmode="numeric" style="max-width:160px"><button class="btn btn-secondary btn-sm" data-act="applycode" data-id="${s.id}">Apply</button></div>
+            <div class="row" style="gap:8px"><input class="input" id="code-${s.id}" placeholder="Add code" inputmode="numeric" style="max-width:160px" aria-label="Add code for ${esc(C(s.course))}"><button class="btn btn-secondary btn-sm" data-act="applycode" data-id="${s.id}">Apply</button></div>
             <div class="t-13" style="margin-top:8px">${req ? `Request sent to ${esc(Store.instName(s.instructor))}: ${badge(req.status === 'approved' ? 'Approved · code ' + req.code : req.status === 'denied' ? 'Denied' : 'Pending', req.status === 'approved' ? 'b-approved' : req.status === 'denied' ? 'b-neutral' : 'b-pending')}` : `<a href="#" data-act="reqcode" data-id="${s.id}">Request an add code from ${esc(Store.instName(s.instructor))} ›</a>`}</div>
             ${req && req.status === 'pending' ? '<div class="t-12 faint" style="margin-top:4px">Demo: log in as the instructor (arivera) to approve it.</div>' : ''}
           </div>` : ''}
         ${i.hasCode ? `<div class="t-13 ok-text" style="margin-top:6px">Add code ${esc(S.codes[s.id])} applied</div>` : ''}
-        <div class="plan-actions"><a href="#" data-act="swap" data-id="${s.id}">${icon('swap', 16)} Swap section</a><a href="#" data-act="remove" data-id="${s.id}" style="color:var(--text-muted)">Remove</a></div>
+        ${inCart ? '' : backupLine(i)}
+        <div class="plan-actions">${primary}<a href="#" data-act="swap" data-id="${s.id}">${icon('swap', 16)} Swap section</a><a href="#" data-act="remove" data-id="${s.id}" style="color:var(--text-muted)">Remove</a></div>
       </div>`;
     };
+
+    const windowBanner = open
+      ? `<div class="banner banner-success"><div class="b-title">Your enrollment window is open</div>Move ready classes from Planned to your cart, then enroll. Classes that aren't ready stay planned.<div class="actions"><a href="#" data-act="togglewindow">Demo: close my enrollment window</a></div></div>`
+      : `<div class="banner banner-info"><div class="b-title">Enrollment appointment: ${esc(MC.student.appointment)}</div>Keep planning until then. Add backups for classes that might fill up. When your window opens, ready classes can move to your cart.<div class="actions"><a href="#" data-act="togglewindow">Demo: open my enrollment window ›</a></div></div>`;
 
     return {
       title: 'My Plan',
@@ -588,39 +751,53 @@
         ...sharedActions,
         enroll() {
           if (blocked) { holdSheet(); return; }
-          const batch = ready.map(i => i.s.id);
+          const batch = cartReady.map(i => i.s.id);
           batch.forEach(id => {
             const s = Store.section(id);
             if (!s.roster.includes('John Smith')) s.roster.push('John Smith');
             s.waitlist = s.waitlist.filter(n => n !== 'John Smith');
             S.enrolled.push(id);
             S.plan = S.plan.filter(x => x !== id);
+            S.cart = S.cart.filter(x => x !== id);
+            delete S.backups[id];
           });
           S.lastEnrolled = batch; save();
           App.go('#/s/enrolled');
         }
       },
       html: `<div class="page narrow">
-        <a class="back" href="#/s/search">${icon('back', 16)} Find courses</a>
-        <div class="page-head"><div><h1 class="t-28">My Plan</h1><div class="sub">${MC.TERM} · ${items.length} class${items.length === 1 ? '' : 'es'} · ${units} units</div></div></div>
-        ${items.length ? `<div class="row wrap" style="margin-bottom:16px">${ready.length ? badge(ready.length + ' ready', 'b-ready') : ''}${conflicts.length ? badge(conflicts.length + ' time conflict', 'b-conflict') : ''}${needs.length ? badge(needs.length + ' needs add code', 'b-needs') : ''}</div>` : ''}
+        <div class="page-head"><div><h1 class="t-28">My Plan</h1><div class="sub">${MC.TERM} · ${enrolled.length} enrolled · ${items.length} planned · ${unitsOf(enrolled) + unitsOf(items.map(i => i.s))} units</div></div>${termSeg('#/s/plan', term)}</div>
         <div class="stack">
+          ${windowBanner}
           ${holdBanner()}
           <section class="card"><div class="card-head"><h2>Your week</h2><span class="t-13 muted">8 AM to 10 PM</span></div>
-            <div class="legend" style="margin-bottom:10px"><span><i style="background:var(--primary-tint);border:1px solid var(--primary-tint-2)"></i>Planned</span><span><i style="background:var(--success-tint);border:1px solid #C8E2CB"></i>Enrolled</span><span><i style="background:var(--warn-tint);border:1.5px solid var(--warn-mid)"></i>Conflict</span></div>
-            ${weekGrid(gridItems)}
+            ${legend}${weekGrid(gridItems)}
             ${asyncs.length ? `<p class="t-13 muted" style="margin-top:10px">No set time: ${asyncs.map(a => esc(C(a.s.course)) + ' (' + (a.kind === 'enrolled' ? 'enrolled' : 'planned') + ')').join(', ')}</p>` : ''}
           </section>
           ${conflicts.map(i => `<div class="banner banner-warn"><div class="b-title">Time conflict on ${esc(i.s.days.filter(d => i.conflict.days.includes(d)).join(', '))}</div>${esc(C(i.s.course))} Sec ${i.s.sec} overlaps ${esc(C(i.conflict.course))}, ${esc(Store.fmtRange(i.conflict))}. Swap to another section to fix it.<div class="actions"><a href="#" data-act="swap" data-id="${i.s.id}">Swap section ›</a></div></div>`).join('')}
-          <section class="card flush">
-            ${items.length ? `<div style="padding:16px 16px 0"><p class="eyebrow">Classes in your plan</p></div>${items.map(card).join('')}
+
+          ${open ? `<section class="card flush cart-section">
+            <div class="plan-sec-head"><div><h2>${icon('plan', 20)} Cart</h2><p class="t-13 muted">Ready to enroll · ${unitsOf(cart.map(i => i.s))} units</p></div>${badge(cart.length + ' in cart', cart.length ? 'b-ready' : 'b-neutral')}</div>
+            ${cart.length ? cart.map(i => card(i, true)).join('') + `
               <div class="sticky-bar" style="margin:0">
-                <div class="row between" style="margin-bottom:10px"><span class="bold">${ready.length} of ${items.length} classes ready</span><span class="t-14 muted">${readyUnits} units</span></div>
-                <button class="btn btn-primary btn-lg btn-block" data-act="enroll" ${!ready.length ? 'disabled' : ''}>${blocked ? icon('lock', 18) + ' Enroll blocked by hold' : `Enroll in ${ready.length} class${ready.length === 1 ? '' : 'es'}`}</button>
-                ${items.length > ready.length && ready.length ? `<p class="t-13 muted" style="margin-top:8px;text-align:center">${esc(items.filter(i => i.key !== 'ready').map(i => C(i.s.course)).join(' and '))} stay in your plan until they're fixed.</p>` : ''}
+                <button class="btn btn-primary btn-lg btn-block" data-act="enroll" ${!cartReady.length ? 'disabled' : ''}>${blocked ? icon('lock', 18) + ' Enroll blocked by hold' : `Enroll in ${cartReady.length} class${cartReady.length === 1 ? '' : 'es'}`}</button>
+                ${cart.length > cartReady.length ? `<p class="t-13 warn-text" style="margin-top:8px;text-align:center">${esc(cart.filter(i => i.key !== 'ready').map(i => C(i.s.course)).join(' and '))} changed since you added ${cart.length - cartReady.length > 1 ? 'them' : 'it'} and won't be enrolled.</p>` : ''}
               </div>`
-              : `<div class="empty"><div class="t-18">Your plan is empty</div>Add sections from Find courses. They'll be checked for conflicts and prerequisites right away.<div style="margin-top:14px"><a class="btn btn-primary" href="#/s/search">Find courses</a></div></div>`}
+              : `<div class="empty" style="padding:20px">${movable.length ? `${movable.length} planned class${movable.length > 1 ? 'es are' : ' is'} ready. <a href="#" data-act="allcart">Move ${movable.length > 1 ? 'them all' : 'it'} to the cart</a>` : 'Nothing in your cart yet. Planned classes move here once they are ready.'}</div>`}
+          </section>` : ''}
+
+          <section class="card flush">
+            <div class="plan-sec-head"><div><h2>Planned</h2><p class="t-13 muted">${open ? 'Not in the cart yet' : 'Your first choices, with backups'} · ${unitsOf(planned.map(i => i.s))} units</p></div>
+              ${open && movable.length ? `<button class="btn btn-secondary btn-sm" data-act="allcart">Move ${movable.length} ready to cart</button>` : `<a class="btn btn-ghost btn-sm" href="#/s/search">${icon('search', 16)} Find courses</a>`}</div>
+            ${planned.length ? planned.map(i => card(i, false)).join('')
+              : `<div class="empty" style="padding:20px">${items.length ? 'Everything planned is in your cart.' : `Nothing planned for ${MC.TERM} yet. <a href="#/s/search">Find courses</a> that fit your degree and schedule.`}</div>`}
           </section>
+
+          <section class="card">
+            <div class="card-head"><h2>Enrolled</h2>${badge(enrolled.length + ' class' + (enrolled.length === 1 ? '' : 'es') + ' · ' + unitsOf(enrolled) + ' units', 'b-enrolled')}</div>
+            ${enrolled.length ? `<ul class="list">${enrolled.map(s => `<li class="item"><div class="title">${esc(C(s.course))} · Sec ${s.sec} · ${esc(Store.course(s.course).title)}</div><div class="meta">${esc(secLine(s).replace(/^Sec \d+ · /, ''))} · ${esc(secWhere(s))}</div></li>`).join('')}</ul>` : `<p class="t-14 muted">You're not enrolled in any ${MC.TERM} classes yet.</p>`}
+          </section>
+
           ${S.waitlisted.length ? `<section class="card"><div class="card-head"><h2>Waitlists</h2></div><ul class="list">${S.waitlisted.map(id => { const s = Store.section(id); const pos = s.waitlist.indexOf('John Smith') + 1; return `<li class="row between item"><div><div class="title">${esc(C(s.course))} · Sec ${s.sec}</div><div class="meta">${pos ? 'Position #' + pos + ' · ' : ''}${esc(Store.instName(s.instructor))}</div></div>${pos ? `<button class="btn btn-quiet btn-sm" data-act="unwait" data-id="${id}">Leave</button>` : badge('Enrolled', 'b-enrolled')}</li>`; }).join('')}</ul></section>` : ''}
         </div></div>`
     };
@@ -640,7 +817,7 @@
         <p class="muted" style="text-align:center;margin:4px 0 20px">${MC.TERM} · ${all.length} class${all.length === 1 ? '' : 'es'} · ${units} units</p>
         <section class="card flush" style="margin-bottom:12px"><ul class="list" style="padding:0 16px">${all.map(s => `<li class="row between item" style="gap:10px"><div><div class="title">${esc(C(s.course))} · Sec ${s.sec}</div><div class="meta">${esc(Store.dayStr(s))} · ${esc(Store.fmtRange(s))} · ${esc(s.mode === 'Online asynchronous' ? 'Online' : s.room)}</div></div>${badge(batch.includes(s) ? 'Just enrolled' : 'Enrolled', 'b-enrolled')}</li>`).join('')}</ul></section>
         <p class="t-14 muted" style="text-align:center;margin-bottom:18px">Confirmation sent to your campus email</p>
-        ${S.plan.length ? `<div class="banner banner-warn" style="margin-bottom:14px">${S.plan.length} class${S.plan.length > 1 ? 'es are' : ' is'} still in My Plan and need${S.plan.length > 1 ? '' : 's'} a fix before enrolling. <a href="#/s/plan">Open My Plan ›</a></div>` : ''}
+        ${S.plan.length ? `<div class="banner banner-info" style="margin-bottom:14px">${S.plan.length} class${S.plan.length > 1 ? 'es are' : ' is'} still planned. Fix ${S.plan.length > 1 ? 'them' : 'it'} or use a backup, then move to your cart. <a href="#/s/plan">Open My Plan ›</a></div>` : ''}
         <a class="btn btn-primary btn-lg btn-block" href="#/s/academics?term=next">View my schedule</a>
         <a class="btn btn-secondary btn-lg btn-block" href="#/s/home" style="margin-top:10px">Back to Home</a>
         <p class="note" style="text-align:center;margin-top:16px">Simulated enrollment. No registration is sent to CSUN.</p>

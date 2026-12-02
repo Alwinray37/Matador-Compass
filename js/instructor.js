@@ -35,7 +35,10 @@
         const S = Store.state.student;
         if (!S.enrolled.includes(secId)) S.enrolled.push(secId);
         S.waitlisted = S.waitlisted.filter(x => x !== secId);
-        S.plan = S.plan.filter(x => Store.section(x).course !== s.course);
+        const drop = S.plan.filter(x => Store.section(x).course === s.course);
+        S.plan = S.plan.filter(x => !drop.includes(x));
+        S.cart = (S.cart || []).filter(x => !drop.includes(x));
+        drop.forEach(x => { if (S.backups) delete S.backups[x]; });
       }
       notifyStudent(name, 'Enrollment', `You were added to ${C(s.course)} Sec ${s.sec}`, `${Store.instName(s.instructor)} added you from the waitlist`);
       Store.state.requests.filter(r => r.sectionId === secId && r.student === name && r.status === 'pending').forEach(r => r.status = 'approved');

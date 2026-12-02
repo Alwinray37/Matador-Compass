@@ -25,12 +25,15 @@
       { id: 'r3', type: 'addcode', sectionId: 's1051', student: 'Priya Desai', reason: 'Completed networking coursework at another CSU.', status: 'approved', code: '48213', created: 'Nov 28' }
     ];
     return {
-      v: 1,
+      v: 2,
       sections,
       requests,
       seq: 2000,
       student: {
-        plan: [],
+        plan: [],          // planned section ids for MC.TERM (primary choices)
+        backups: {},       // { plannedSectionId: backupSectionId } same course, used if the primary isn't available
+        cart: [],          // subset of plan, moved here once enrollment opens; Enroll finalizes these
+        enrollOpen: false, // is this student's enrollment appointment open (demo toggle on My Plan)
         enrolled: ['s1041'],
         waitlisted: [],
         codes: {},
@@ -41,7 +44,7 @@
         expanded: {},
         emergencyText: false,
         notifications: [
-          { id: 'n1', kind: 'Important date', title: 'Spring 2027 registration opens', meta: 'Tue, Dec 1 · 7:00 AM', unread: true },
+          { id: 'n1', kind: 'Important date', title: 'Your Spring 2027 enrollment appointment', meta: MC.student.appointment, unread: true },
           { id: 'n2', kind: 'Closure', title: 'Campus closed for winter break', meta: 'Dec 24 – Jan 1 · Offices reopen Jan 4', unread: true },
           { id: 'n3', kind: 'Event', title: 'Matador Career Fair', meta: 'Jan 28 · 10 AM – 2 PM · USU Grand Salon', unread: false },
           { id: 'n4', kind: 'News', title: 'New study rooms open in the Oviatt Library', meta: 'Posted Nov 24', unread: false }
@@ -55,7 +58,7 @@
     try {
       const raw = localStorage.getItem(KEY);
       state = raw ? JSON.parse(raw) : seedState();
-      if (!state || state.v !== 1) state = seedState();
+      if (!state || state.v !== 2) state = seedState();
     } catch (e) { state = seedState(); }
     return state;
   }

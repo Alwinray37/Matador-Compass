@@ -60,6 +60,7 @@ MC.student = {
   name: 'John Smith', preferred: 'John', pronouns: 'he/him',
   major: 'Computer Science, B.S.', catalog: '2024–2025', level: 'Junior', expectedGrad: 'Spring 2028',
   address: '1234 Example Ave, Culver City, CA 90230', phone: '(818) 555-0142',
+  appointment: 'Mon, Dec 7 at 10:00 AM', /* per-student enrollment appointment for MC.TERM */
   unitsTotal: 120, unitsDone: 78, gpaCum: 3.21, gpaTerm: 3.40,
   completed: { COMP110: 'A-', COMP182: 'B+', COMP256: 'B', COMP282: 'A', MATH150A: 'B', MATH150B: 'B-', MATH262: 'A-', ENGL300: 'A' },
   inProgress: ['COMP310', 'COMP322', 'PSY312']

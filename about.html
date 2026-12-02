@@ -242,13 +242,14 @@
       <div class="card">
         <p class="flow-lbl" style="color:var(--primary)">Matador Compass: one connected flow</p>
         <div class="flow">
-          <div class="node good">Home<small>enrollment time + Find courses</small></div><span class="arr">→</span>
+          <div class="node good">Home<small>schedule, to-dos, appointment</small></div><span class="arr">→</span>
           <div class="node good">Find courses<small>grouped by requirement</small></div><span class="arr">→</span>
-          <div class="node good">Add section<small>conflicts flagged now</small></div><span class="arr">→</span>
-          <div class="node good">My Plan<small>fix warnings</small></div><span class="arr">→</span>
+          <div class="node good">Plan section<small>conflicts flagged now</small></div><span class="arr">→</span>
+          <div class="node good">My Plan<small>fix warnings, set backups</small></div><span class="arr">→</span>
+          <div class="node good">Cart<small>when your window opens</small></div><span class="arr">→</span>
           <div class="node good">Enrolled<small>confirmation</small></div>
         </div>
-        <p class="t-13 muted" style="margin-top:12px">Shortcut: "Sections" on an Unfulfilled requirement in the DPR opens search already filtered to it.</p>
+        <p class="t-13 muted" style="margin-top:12px">Shortcut: "Sections" on an Unfulfilled requirement in the DPR opens Find courses with that requirement and course already expanded.</p>
       </div>
       <figure class="card" style="margin:0"><img src="assets/wireframes/dpr_slide.jpg" alt="Captured CSUN DPR showing an unmet requirement that lists course codes only" style="width:100%;border-radius:8px"><figcaption class="t-13 muted" style="margin-top:8px">Our capture of the real DPR: unmet D3/D4 lists course codes only, with no titles, times, seats or a way to add them.</figcaption></figure>
     </div>
@@ -258,9 +259,9 @@
 <!-- SCOPE -->
 <section class="sec" id="scope"><div class="container">
   <div class="sec-head"><p class="eyebrow">Product concept</p><h2>Concept statement and scope</h2>
-  <p>Matador Compass is a responsive academic enrollment prototype with three role-based experiences for CSUN students, instructors and department admins. Students review simulated degree progress, discover courses that satisfy remaining requirements, compare sections, build a plan and simulate enrollment. Instructors see their sections, rosters and who's waiting to be added. Admins maintain the shared catalog that feeds every view.</p></div>
+  <p>Matador Compass is a responsive academic enrollment prototype with three role-based experiences for CSUN students, instructors and department admins. Students review simulated degree progress, discover courses that satisfy remaining requirements, compare sections, plan each term with backup sections, and move ready classes to a cart to simulate enrollment when their appointment opens. Instructors see their sections, rosters and who's waiting to be added. Admins maintain the shared catalog that feeds every view.</p></div>
   <div class="grid grid-3">
-    <div class="card"><h3 class="h3">In this prototype</h3><ul class="clean"><li>Role-based login with two-step verification</li><li>Student hub: Home, Academics, Finances, Profile</li><li>Dedicated degree progress (DPR) page</li><li>Requirement-first class search with filters that persist</li><li>My Plan with conflict and prerequisite checks, swap section, add codes</li><li>Simulated enrollment and confirmation</li><li>Instructor: section statuses, rosters, waitlists and add code requests</li><li>Admin: create sections, assign instructors, view enrollment, close or hide sections</li></ul></div>
+    <div class="card"><h3 class="h3">In this prototype</h3><ul class="clean"><li>Role-based login (Student or Faculty) with two-step verification</li><li>Student hub: Home (weekly schedule, notifications, to-dos, finance summary), Academics, Finances, Profile</li><li>Simulated parking permit purchase with vehicle and payment details</li><li>Dedicated degree progress (DPR) page</li><li>Find courses: browse by degree requirement, or search by department, course number, mode and days</li><li>My Plan per term: Enrolled, Planned (with a backup section per class) and a Cart that opens with the student's enrollment appointment</li><li>Conflict and prerequisite checks, swap section, add codes</li><li>Simulated enrollment and confirmation</li><li>Instructor: section statuses, rosters, waitlists and add code requests</li><li>Admin: create sections, assign instructors, view enrollment, close or hide sections</li></ul></div>
     <div class="card"><h3 class="h3">Out of scope</h3><ul class="clean"><li>Connection to CSUN's live enrollment or student systems</li><li>Real registration, transcripts or payments</li><li>Official degree audit decisions</li><li>Grading, assignments and attendance</li><li>Sync between devices</li><li>Production-level FERPA compliance</li></ul></div>
     <div class="card"><h3 class="h3">How the data works</h3><ul class="clean"><li>Mock catalog for one major: B.S. Computer Science, plus GE D3/D4 courses</li><li>All people and records are fictional</li><li>State is saved in your browser's local storage, so changes survive a refresh</li><li>Admin and instructor changes reach the student view because every role reads the same catalog</li></ul></div>
   </div>
@@ -331,7 +332,7 @@
   <div class="sec-head"><p class="eyebrow">Conceptual design</p><h2>Three perspectives, three metaphors</h2><p>Following Chapter 15, each perspective borrows from something students already understand.</p></div>
   <div class="grid grid-3">
     <div class="meta-card"><div class="ico" data-icon="compass"></div><p class="eyebrow">Ecological</p><h3 class="t-22" style="margin:4px 0 8px">A compass</h3><p class="t-14 muted">The hub is the one place where degree progress, class search, My Plan and finances meet. Students always know where they are in their degree and which way to go next. Instructors and admins work from the same shared catalog.</p></div>
-    <div class="meta-card"><div class="ico" data-icon="plan"></div><p class="eyebrow">Interaction</p><h3 class="t-22" style="margin:4px 0 8px">A shopping cart</h3><p class="t-14 muted">My Plan collects sections the way a cart collects items. Conflicts and missing prerequisites are flagged when a section is added, the student fixes them, then checks out with a simulated enrollment.</p></div>
+    <div class="meta-card"><div class="ico" data-icon="plan"></div><p class="eyebrow">Interaction</p><h3 class="t-22" style="margin:4px 0 8px">A shopping cart</h3><p class="t-14 muted">My Plan is the wish list and the cart is checkout. Students plan a term early, with a backup for each class. Conflicts and missing prerequisites are flagged when a section is planned. When their enrollment appointment opens, ready classes move to the cart and the student checks out with a simulated enrollment.</p></div>
     <div class="meta-card"><div class="ico" data-icon="check"></div><p class="eyebrow">Emotional</p><h3 class="t-22" style="margin:4px 0 8px">A calm advisor in your pocket</h3><p class="t-14 muted">Enrollment is stressful. We design for calm confidence: clear next steps, warnings written as guidance with a fix attached, and a quiet visual style with CSUN red for Matador pride.</p></div>
   </div>
 </div></section>
@@ -354,7 +355,7 @@
           <div class="leaf sub">Degree progress (DPR)</div>
           <div class="leaf sub">Find courses</div>
           <div class="leaf sub">Course sections</div>
-          <div class="leaf sub">My Plan</div>
+          <div class="leaf sub">My Plan · Planned, Cart, Enrolled</div>
           <div class="leaf sub">Enrolled confirmation</div>
           <div class="leaf">Finances · balance, aid, holds</div>
           <div class="leaf">Profile</div>
@@ -408,7 +409,7 @@
       <div class="ent"><b>Requirement</b><div class="k">id</div><div>name · group</div><div>units needed</div><div>status: Complete / In Progress / Planned / Unfulfilled</div></div>
       <div class="ent"><b>Course</b><div class="k">subject + number</div><div>title · units</div><div>prerequisites → Course</div><div>counts toward → Requirement</div></div>
       <div class="ent"><b>Section</b><div class="k">class number</div><div>course → Course</div><div>days · time · mode · room</div><div>instructor → Instructor</div><div>capacity · roster · waitlist</div><div>closed · hidden</div></div>
-      <div class="ent"><b>Student plan</b><div class="k">student</div><div>My Plan → Section[]</div><div>enrolled → Section[]</div><div>waitlisted → Section[]</div><div>add codes · holds</div></div>
+      <div class="ent"><b>Student plan</b><div class="k">student</div><div>plan → Section[] (+ backup each)</div><div>cart → Section[] (when window open)</div><div>enrolled → Section[]</div><div>enrollment appointment</div><div>waitlisted → Section[]</div><div>add codes · holds</div></div>
     </div>
     <p class="t-13 muted" style="margin-top:14px">A requirement maps to one or more courses; a course has one or more sections; an override request links a student, a section and a decision (pending, approved with a code, or denied).</p>
   </div>
@@ -419,19 +420,19 @@
   <div class="sec-head"><p class="eyebrow">Designing the interaction</p><h2>Variations, storyboard and transitions</h2></div>
   <div class="grid grid-3" style="margin-bottom:28px">
     <div class="card"><p class="eyebrow">Variation A</p><h3 class="t-18" style="margin:4px 0 6px">Requirement first</h3><p class="t-14 muted">Start from an Unfulfilled requirement on the degree progress card. Good when students know what they need; slow when they already know the course.</p><p class="t-13" style="margin-top:8px">Kept as a shortcut: Sections on a DPR requirement opens search already filtered.</p></div>
-    <div class="card highlight"><p class="eyebrow" style="color:var(--primary)">Variation B · chosen</p><h3 class="t-18" style="margin:4px 0 6px">Search first</h3><p class="t-14 muted">One search bar, results grouped by requirement, then expand a course to add a section. Works from any starting point and on a phone.</p></div>
+    <div class="card highlight"><p class="eyebrow" style="color:var(--primary)">Variation B · chosen</p><h3 class="t-18" style="margin:4px 0 6px">Search first</h3><p class="t-14 muted">A Find a class form next to a list of degree requirements. Expand a requirement, then a course, to add a section from its table. Works from any starting point and on a phone.</p></div>
     <div class="card"><p class="eyebrow">Variation C</p><h3 class="t-18" style="margin:4px 0 6px">Schedule first</h3><p class="t-14 muted">Tap an open slot on a week calendar. Avoids clashes but hides requirements and is cramped on a phone. Its idea became the conflict warning on Add.</p></div>
   </div>
   <h3 class="h3">Interaction storyboard: John enrolls from his phone</h3>
   <div class="frames" style="margin-bottom:28px">
-    <div class="frame"><span class="num">1</span><div class="mini"><i style="width:60%"></i><i class="a" style="background:var(--primary-tint);border-color:var(--primary)"></i><i></i><i class="r"></i></div><b class="t-14">Home</b><p class="t-13 muted">On his break, John sees his enrollment time and taps Find courses.</p></div>
-    <div class="frame"><span class="num">2</span><div class="mini"><i style="width:80%;height:12px;background:#fff;border:1px solid #BDBDBD"></i><i style="width:40%"></i><i></i><i></i></div><b class="t-14">Find courses</b><p class="t-13 muted">Results are grouped by requirement, so he sees what counts.</p></div>
-    <div class="frame"><span class="num">3</span><div class="mini"><i></i><i class="a"></i><i></i><i class="r" style="width:40%;margin-left:auto"></i></div><b class="t-14">Sections</b><p class="t-13 muted">He taps Add; one section is flagged for a time conflict first.</p></div>
-    <div class="frame"><span class="num">4</span><div class="mini"><i class="a"></i><i></i><i></i><i class="r"></i></div><b class="t-14">My Plan</b><p class="t-13 muted">The amber card points to the clash; Swap section fixes it in one tap.</p></div>
-    <div class="frame"><span class="num">5</span><div class="mini" style="align-items:center;justify-content:center"><span style="width:34px;height:34px;border-radius:50%;background:var(--success-tint);display:grid;place-items:center;color:var(--success);font-weight:700">✓</span><i class="g" style="width:100%"></i></div><b class="t-14">Enrolled</b><p class="t-13 muted">Every class is confirmed, with a link to his new schedule.</p></div>
+    <div class="frame"><span class="num">1</span><div class="mini"><i style="width:60%"></i><i class="a" style="background:var(--primary-tint);border-color:var(--primary)"></i><i></i><i class="r"></i></div><b class="t-14">Home</b><p class="t-13 muted">Weeks before his appointment, John checks his degree requirements and taps Find courses.</p></div>
+    <div class="frame"><span class="num">2</span><div class="mini"><i style="width:80%;height:12px;background:#fff;border:1px solid #BDBDBD"></i><i style="width:40%"></i><i></i><i></i></div><b class="t-14">Find courses</b><p class="t-13 muted">He opens an unmet requirement and sees the courses that count toward it.</p></div>
+    <div class="frame"><span class="num">3</span><div class="mini"><i></i><i class="a"></i><i></i><i class="r" style="width:40%;margin-left:auto"></i></div><b class="t-14">Sections</b><p class="t-13 muted">He taps Add on sections; one is flagged for a time conflict first.</p></div>
+    <div class="frame"><span class="num">4</span><div class="mini"><i class="a"></i><i></i><i></i><i class="r"></i></div><b class="t-14">My Plan</b><p class="t-13 muted">The amber card points to the clash; Swap section fixes it. He picks a backup for a class that might fill.</p></div>
+    <div class="frame"><span class="num">5</span><div class="mini" style="align-items:center;justify-content:center"><span style="width:34px;height:34px;border-radius:50%;background:var(--success-tint);display:grid;place-items:center;color:var(--success);font-weight:700">✓</span><i class="g" style="width:100%"></i></div><b class="t-14">Enrolled</b><p class="t-13 muted">When his window opens he moves ready classes to the cart, uses a backup for a full one, and enrolls.</p></div>
   </div>
   <div class="grid grid-2">
-    <div class="card"><h3 class="t-18" style="margin-bottom:8px">Transition: adding a section</h3><p class="t-14 muted">Add darkens when pressed, turns into "Added ✓", a toast offers Undo, and the My Plan count goes up by one. Try it in Find courses.</p></div>
+    <div class="card"><h3 class="t-18" style="margin-bottom:8px">Transition: adding a section</h3><p class="t-14 muted">Add darkens when pressed, turns into "Added ✓", a toast offers Undo, and the class appears in the My Plan card beside the search form. Try it in Find courses.</p></div>
     <div class="card"><h3 class="t-18" style="margin-bottom:8px">Transition: fixing a conflict</h3><p class="t-14 muted">Swap section slides up a sheet of other sections marked "Fits your schedule" or "Conflict". Picking one closes the sheet, the card turns normal and the banner disappears.</p></div>
   </div>
 </div></section>
@@ -548,16 +549,17 @@
   <div class="sec-head"><p class="eyebrow">Demo guide</p><h2>Walk through all three roles</h2><p>This path touches every feature and shows the shared data moving between roles. Use "Reset demo data" in the sidebar to start over.</p></div>
   <div class="cols-main">
     <div class="card"><ol class="walk">
-      <li><b>Log in as the student</b> (<code>jsmith</code>). Home shows a financial aid hold, your enrollment time and degree progress.</li>
-      <li><b>Open Degree progress</b> and expand <i>GE D3/D4</i>. Tap <b>Sections</b> next to POLS 155 to jump into search, already filtered.</li>
+      <li><b>Log in as the student.</b> Choose <i>Signing in as: Student</i> and enter <code>jsmith</code>. Home shows this week's schedule, notifications (including the Spring 2027 enrollment appointment), the to-do list and the finance summary with a financial aid hold.</li>
+      <li><b>Open Degree progress</b> and expand <i>GE D3/D4</i>. Tap <b>Sections</b> next to POLS 155. Find courses opens with that requirement and course already expanded.</li>
       <li><b>Add POLS 155 Sec 01.</b> It's flagged before you add it: it conflicts with MATH 340, which you're already enrolled in.</li>
-      <li><b>Clear the filter and add more:</b> COMP 380 Sec 02, COMP 333 Sec 02 and COMP 424 Sec 01 (missing prerequisite).</li>
-      <li><b>Open My Plan.</b> Swap POLS 155 to the online section to fix the conflict, then request an add code for COMP 424.</li>
+      <li><b>Plan more classes:</b> under <i>Upper division core</i> add COMP 380 Sec 01 (full) and COMP 333 Sec 02; under <i>Senior electives</i> add COMP 424 Sec 01 (missing prerequisite). You can also search by department and course number.</li>
+      <li><b>Open My Plan</b> (Spring 2027). Enrollment isn't open yet, so the cart is hidden. Swap POLS 155 to the online section, pick <b>Sec 02 as the backup</b> for COMP 380, and request an add code for COMP 424.</li>
+      <li><b>Tap "Demo: open my enrollment window".</b> COMP 380 Sec 01 is full and overlaps MATH 340, so tap <b>Use backup and move to cart</b>, then <b>Move ready to cart</b>. Switch to Fall 2026 to see the current term's enrolled classes.</li>
       <li><b>Try to enroll.</b> The hold blocks it. Resolve it from the banner (download, upload, then "Demo: approve now").</li>
-      <li><b>Enroll</b> in the ready classes and view your new schedule.</li>
+      <li><b>Enroll</b> in the classes in your cart and view your new schedule.</li>
       <li><b>Log out and log in as the instructor</b> (<code>arivera</code>). See class status, the waitlist for COMP 380 Sec 01 and John's add code request. Send him a code.</li>
       <li><b>Log in as the admin</b> (<code>emorales</code>). Create a new COMP 380 section, assign Dr. Rivera, check the student preview, then close or hide a section and see it change in search.</li>
-      <li><b>Back as the student,</b> the approved code shows on Home. Enter it in My Plan to enroll in COMP 424.</li>
+      <li><b>Back as the student,</b> the approved code shows on Home. Enter it in My Plan, move COMP 424 to the cart and enroll.</li>
     </ol></div>
     <div class="stack">
       <div class="card"><h3 class="h3">Pages in the demo</h3><ul class="clean t-14"><li><b>All roles:</b> Log in, two-step verification, Forgot password</li><li><b>Student:</b> Home, Academics, Degree progress, Find courses, My Plan, Enrolled, Finances, Profile</li><li><b>Instructor:</b> My sections, Section roster, Needs action</li><li><b>Admin:</b> Course sections, Section detail, Create section, Override requests</li></ul></div>
