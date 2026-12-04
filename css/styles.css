@@ -286,6 +286,7 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .sec-table tr.has-warn td { border-bottom: 0; }
 .sec-table tr.warn-row td { padding-top: 0; }
 .sec-table .s-warn { font-size: 13px; color: var(--warn); font-weight: 600; display: flex; gap: 6px; align-items: flex-start; margin-top: 2px; }
+.term-field { min-width: 190px; }
 .plan-sec-head { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; padding: 16px 16px 4px; }
 .plan-sec-head h2 { font-size: 18px; font-weight: 600; display: flex; align-items: center; gap: 8px; }
 .cart-section { border-color: var(--success-mid); }

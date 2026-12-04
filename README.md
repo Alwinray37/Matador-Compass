@@ -24,13 +24,36 @@ The two-step verification code is filled in automatically. Use **Reset demo data
 
 ## Team workflow (GitHub)
 
-1. `git pull` on `main`, then create a branch: `git checkout -b yourname/short-description`.
-2. Make your change and test it (see the checklist below).
-3. **Update `about.html` if your change affects anything described there** (see the next section).
-4. Push and open a pull request. In the PR description, list what changed and which About sections you updated (or "About: no change needed" with a reason).
-5. A teammate reviews it, opens the demo locally, and checks that the About page matches before merging.
+> **Rule: never commit or push directly to `main`.** Every change, however small, goes on its own branch and reaches `main` only through a reviewed pull request. This applies to AI coding assistants too (see `CLAUDE.md` / `AGENTS.md`).
 
-Keep PRs small and focused. Two people editing the same big file (`js/student.js`, `about.html`) at once is the most common source of merge conflicts, so say in the group chat what you're working on.
+### Steps for every change
+
+1. **Start from an up-to-date `main`:**
+   ```bash
+   git checkout main
+   git pull
+   git checkout -b yourname/short-description   # e.g. maria/admin-section-filters
+   ```
+2. **Make the change and test it** (see the checklist at the bottom).
+3. **Update `about.html`** if your change affects anything described there (see the next section).
+4. **Commit on your branch** with a clear message, e.g. `Find courses: add instructor filter`.
+5. **Before pushing, catch up with `main`** so conflicts show up on your machine, not in the PR:
+   ```bash
+   git fetch origin
+   git merge origin/main      # fix any conflicts, retest
+   git push -u origin yourname/short-description
+   ```
+6. **Open a pull request into `main`.** Fill in the PR template: what changed, how you tested it, and which About sections you updated (or "About: no change needed" with a reason).
+7. **One teammate reviews** it: opens the demo locally on that branch, tries the change, and checks the About page matches. Fix any comments by pushing more commits to the same branch.
+8. **Merge with "Squash and merge"**, then delete the branch. Everyone else runs `git checkout main && git pull` before starting their next branch.
+
+### Keeping it calm
+
+- **One branch = one feature or fix.** Small PRs get reviewed fast and rarely conflict.
+- **Claim your work in the group chat** before starting ("I'm on the admin page"), especially for the big shared files: `js/student.js`, `css/styles.css`, `about.html`.
+- **Don't reformat or reorganize code you aren't changing.** It creates conflicts for everyone else.
+- **Don't merge your own PR** without a review, and don't merge a PR with known errors in the browser console.
+- **If `main` moved while your PR was open**, merge `origin/main` into your branch again and retest before merging.
 
 ## Keep the About page in sync
 
@@ -67,6 +90,8 @@ Also check this README: demo accounts, file list and route list.
 | `js/instructor.js` | Instructor pages (`/i/...`). |
 | `js/admin.js` | Admin pages (`/a/...`). |
 | `assets/wireframes/` | Mobile wireframes shown on the About page. |
+| `CLAUDE.md`, `AGENTS.md` | Rules for AI coding assistants (branching, About-page sync). Keep the two files identical. |
+| `.github/pull_request_template.md` | Checklist that pre-fills every pull request. |
 
 ### Routes
 

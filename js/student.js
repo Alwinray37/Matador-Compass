@@ -660,21 +660,40 @@
       <div class="hours">${hours.map(h => `<span style="top:${y(h * 60)}px">${h > 12 ? h - 12 + 'p' : h + (h === 12 ? 'p' : 'a')}</span>`).join('')}</div>
       ${DAYS.map(d => `<div class="col">${hours.map(h => `<div class="gl" style="top:${y(h * 60)}px"></div>`).join('')}${blocks(d)}</div>`).join('')}</div>`;
   }
-  const termSeg = (base, term) => `<div class="seg" role="tablist" aria-label="Term"><a role="tab" aria-selected="${term === 'current'}" href="${base}?term=current" class="${term === 'current' ? 'on' : ''}">${MC.CURRENT_TERM}</a><a role="tab" aria-selected="${term === 'next'}" href="${base}?term=next" class="${term === 'next' ? 'on' : ''}">${MC.TERM}</a></div>`;
+  /* Terms shown in My Plan: current term through 4 years out (Fall, Winter, Spring, Summer) */
+  const PLAN_TERMS = (() => { const seasons = ['Winter', 'Spring', 'Summer', 'Fall']; const out = []; let [season, year] = MC.CURRENT_TERM.split(' '); let i = seasons.indexOf(season), y = +year; for (let n = 0; n < 16; n++) { out.push(`${seasons[i]} ${y}`); if (++i === 4) { i = 0; y++; } } return out; })();
+  const termSelect = sel => `<div class="field term-field"><label for="planTerm" class="sr-only">Term</label><select class="select" id="planTerm" data-change="term">${PLAN_TERMS.map(t => `<option value="${t}" ${t === sel ? 'selected' : ''}>${t}${t === MC.CURRENT_TERM ? ' (current)' : ''}</option>`).join('')}</select></div>`;
   const legend = `<div class="legend" style="margin-bottom:10px"><span><i style="background:var(--success-tint);border:1px solid #C8E2CB"></i>Enrolled</span><span><i style="background:var(--primary-tint);border:1px solid var(--primary-tint-2)"></i>Planned</span><span><i style="background:var(--warn-tint);border:1.5px solid var(--warn-mid)"></i>Conflict</span></div>`;
 
   App.route('/s/plan', 'student', ({ query }) => {
     const S = st();
-    const term = query.term === 'current' ? 'current' : 'next';
+    const termName = query.term === 'current' ? MC.CURRENT_TERM : PLAN_TERMS.includes(query.term) ? query.term : MC.TERM;
+    const term = termName === MC.CURRENT_TERM ? 'current' : termName === MC.TERM ? 'next' : 'later';
+    const planActions = { ...sharedActions, term(el) { App.go('#/s/plan?term=' + encodeURIComponent(el.value)); } };
+
+    /* ----- later terms: schedule not published yet ----- */
+    if (term === 'later') {
+      const short = termName.startsWith('Winter') || termName.startsWith('Summer');
+      return {
+        title: 'My Plan', actions: planActions,
+        html: `<div class="page narrow">
+          <div class="page-head"><div><h1 class="t-28">My Plan</h1><div class="sub">${esc(termName)} · nothing planned</div></div>${termSelect(termName)}</div>
+          <section class="card"><div class="empty">
+            <div class="t-18">The ${esc(termName)} class schedule isn't published yet</div>
+            ${short ? `${esc(termName.split(' ')[0])} is an optional short session. Classes post closer to the term.` : 'Sections usually post about a month before enrollment opens.'} Once they're posted you can plan classes and backups here, the same way as ${MC.TERM}.
+            <div class="row wrap" style="justify-content:center;gap:10px;margin-top:14px"><a class="btn btn-secondary" href="#/s/dpr">See what you still need</a><a class="btn btn-primary" href="#/s/plan?term=${encodeURIComponent(MC.TERM)}">Go to ${MC.TERM}</a></div>
+          </div></section></div>`
+      };
+    }
 
     /* ----- current term: enrolled only ----- */
     if (term === 'current') {
       const cur = MC.currentSchedule.map(c => ({ s: { course: c.course, days: c.days, start: c.start, end: c.end }, c }));
       const units = [...new Set(MC.currentSchedule.map(c => c.course))].reduce((a, cid) => a + Store.course(cid).units, 0);
       return {
-        title: 'My Plan', actions: sharedActions,
+        title: 'My Plan', actions: planActions,
         html: `<div class="page narrow">
-          <div class="page-head"><div><h1 class="t-28">My Plan</h1><div class="sub">${MC.CURRENT_TERM} · in progress · ${units} units</div></div>${termSeg('#/s/plan', term)}</div>
+          <div class="page-head"><div><h1 class="t-28">My Plan</h1><div class="sub">${MC.CURRENT_TERM} · in progress · ${units} units</div></div>${termSelect(termName)}</div>
           <div class="stack">
             <section class="card"><div class="card-head"><h2>Your week</h2><span class="t-13 muted">8 AM to 10 PM</span></div>
               ${weekGrid(cur.filter(x => x.s.start != null).map(x => ({ s: x.s, kind: 'enrolled' })))}</section>
@@ -748,7 +767,7 @@
     return {
       title: 'My Plan',
       actions: {
-        ...sharedActions,
+        ...planActions,
         enroll() {
           if (blocked) { holdSheet(); return; }
           const batch = cartReady.map(i => i.s.id);
@@ -766,7 +785,7 @@
         }
       },
       html: `<div class="page narrow">
-        <div class="page-head"><div><h1 class="t-28">My Plan</h1><div class="sub">${MC.TERM} · ${enrolled.length} enrolled · ${items.length} planned · ${unitsOf(enrolled) + unitsOf(items.map(i => i.s))} units</div></div>${termSeg('#/s/plan', term)}</div>
+        <div class="page-head"><div><h1 class="t-28">My Plan</h1><div class="sub">${MC.TERM} · ${enrolled.length} enrolled · ${items.length} planned · ${unitsOf(enrolled) + unitsOf(items.map(i => i.s))} units</div></div>${termSelect(termName)}</div>
         <div class="stack">
           ${windowBanner}
           ${holdBanner()}
