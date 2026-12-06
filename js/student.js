@@ -594,7 +594,7 @@
     if (query.req !== undefined || query.q !== undefined) {
       f.dept = ''; f.num = '';
       if (query.req) { S.reqOpen[query.req] = true; scrollTarget = 'r-' + query.req; }
-      if (query.q) { const cid = Object.keys(MC.courses).find(c => C(c) === query.q); if (cid) { S.expanded[cid] = true; f.openOnly = false; scrollTarget = 'c-' + cid; } }
+      if (query.q) { const cid = Object.keys(MC.courses).find(c => C(c) === query.q); if (cid) { S.expanded[cid] = true; f.openOnly = false; (MC.courses[cid].req || []).forEach(r => { S.reqOpen[r] = true; }); scrollTarget = 'c-' + cid; } }
       save();
       history.replaceState(null, '', '#/s/search');
     }

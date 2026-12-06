@@ -29,7 +29,6 @@
     const s = Store.section(secId);
     const go = () => {
       s.waitlist = s.waitlist.filter(n => n !== name);
-      if (Store.seatsOpen(s) <= 0) s.cap = s.roster.length + 1;
       s.roster.push(name);
       if (name === 'John Smith') {
         const S = Store.state.student;
@@ -44,7 +43,7 @@
       Store.state.requests.filter(r => r.sectionId === secId && r.student === name && r.status === 'pending').forEach(r => r.status = 'approved');
       save(); UI.toast(`${name} added to ${C(s.course)} Sec ${s.sec}`); App.rerender();
     };
-    if (Store.seatsOpen(s) <= 0) UI.confirm('Section is full', `${C(s.course)} Sec ${s.sec} has ${s.roster.length} of ${s.cap} seats filled. Adding ${esc(name)} raises the capacity to ${s.roster.length + 1}.`, 'Add student', go);
+    if (Store.seatsOpen(s) <= 0) UI.confirm('Section is full', `${C(s.course)} Sec ${s.sec} has ${s.roster.length} of ${s.cap} seats filled. Adding ${esc(name)} puts it at ${s.roster.length + 1} of ${s.cap}. The department still sets capacity.`, 'Add student', go);
     else go();
   }
   function issueCode(secId, name, reqId) {
