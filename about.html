@@ -289,7 +289,7 @@
         <p class="quote">"I just want to see who is in my sections and who is waiting, and get a student in without writing three emails."</p>
         <p class="t-14">41, associate professor of Computer Science. Teaches COMP 380 (two sections) and COMP 310, moving between office, classroom and hallway.</p>
         <h5>Goals</h5><ul class="clean t-14"><li>See seat status, rosters and waitlists for every section in one place</li><li>Get a waitlisted student in and know it worked</li><li>Keep section details, syllabus and office hours accurate</li></ul>
-        <h5>Frustrations</h5><ul class="clean t-14"><li>Seats, rosters and waitlists live on different pages</li><li>Override requests become long email threads</li><li>Students see out-of-date section info</li></ul>
+        <h5>Frustrations</h5><ul class="clean t-14"><li>Seats, rosters and waitlists live on different pages</li><li>Getting a waitlisted student in takes long email threads</li><li>Students see out-of-date section info</li></ul>
         <h5>Tech habits</h5><p class="t-14">Desktop for long tasks, phone in the hallway for quick checks.</p>
       </div>
       <details class="us"><summary>4 user stories ›</summary><ul>
@@ -299,13 +299,13 @@
       <div class="ph"><div class="avatar">EM</div><div><div class="t-18">Elena Morales</div><div class="t-13 muted">Supporting · Department admin</div></div></div>
       <div class="pb">
         <p class="quote">"I need to update course information once and know students see the right prerequisites, seats and degree requirements."</p>
-        <p class="t-14">38, Course and Schedule Coordinator for Computer Science. Builds sections, confirms instructors and capacity, and checks the override queue daily during registration.</p>
-        <h5>Goals</h5><ul class="clean t-14"><li>Keep sections, seats and prerequisites accurate</li><li>Preview what students will see before publishing</li><li>Resolve override requests and show the decision to everyone</li></ul>
-        <h5>Frustrations</h5><ul class="clean t-14"><li>Course info is spread across several records</li><li>A stale seat count makes a full section look open</li><li>Decisions sent by email get lost</li></ul>
+        <p class="t-14">38, Course and Schedule Coordinator for Computer Science. Builds sections, confirms instructors and capacity, and checks seat counts daily during registration.</p>
+        <h5>Goals</h5><ul class="clean t-14"><li>Keep sections, seats and prerequisites accurate</li><li>Preview what students will see before publishing</li><li>Keep seats and instructors current so everyone sees the same numbers</li></ul>
+        <h5>Frustrations</h5><ul class="clean t-14"><li>Course info is spread across several records</li><li>A stale seat count makes a full section look open</li><li>Changes sent by email get lost</li></ul>
         <h5>Tech habits</h5><p class="t-14">Desktop, department scheduling system and spreadsheets.</p>
       </div>
       <details class="us"><summary>4 user stories ›</summary><ul>
-        <li>Create or edit a course and maintain its prerequisites.</li><li>Add or edit sections, assign instructors, update meeting details and capacity.</li><li>Map a course to a degree requirement and preview the DPR.</li><li>Review an override request and show the decision to instructor and student.</li></ul></details>
+        <li>Create or edit a course and maintain its prerequisites.</li><li>Add or edit sections, assign instructors, update meeting details and capacity.</li><li>Map a course to a degree requirement and preview the DPR.</li><li>Change seats or close a section and see it update for instructors and students.</li></ul></details>
     </article>
   </div>
 </div></section>
@@ -376,7 +376,6 @@
           <div class="leaf sub">Assign instructor</div>
           <div class="leaf sub">Close or hide</div>
           <div class="leaf">Create section · student preview</div>
-          <div class="leaf">Override requests</div>
           <div class="leaf dash">Requirement mapping</div>
         </div>
       </div>
@@ -411,7 +410,7 @@
       <div class="ent"><b>Section</b><div class="k">class number</div><div>course → Course</div><div>days · time · mode · room</div><div>instructor → Instructor</div><div>capacity · roster · waitlist</div><div>closed · hidden</div></div>
       <div class="ent"><b>Student plan</b><div class="k">student</div><div>plan → Section[] (+ backup each)</div><div>cart → Section[] (when window open)</div><div>enrolled → Section[]</div><div>enrollment appointment</div><div>waitlisted → Section[]</div><div>add codes · holds</div></div>
     </div>
-    <p class="t-13 muted" style="margin-top:14px">A requirement maps to one or more courses; a course has one or more sections; an override request links a student, a section and a decision (pending, approved with a code, or denied).</p>
+    <p class="t-13 muted" style="margin-top:14px">A requirement maps to one or more courses; a course has one or more sections; an add code request links a student, a section and a decision (pending, approved with a code, or denied).</p>
   </div>
 </div></section>
 
@@ -562,7 +561,7 @@
       <li><b>Back as the student,</b> the approved code shows on Home. Enter it in My Plan, move COMP 424 to the cart and enroll.</li>
     </ol></div>
     <div class="stack">
-      <div class="card"><h3 class="h3">Pages in the demo</h3><ul class="clean t-14"><li><b>All roles:</b> Log in, two-step verification, Forgot password</li><li><b>Student:</b> Home, Academics, Degree progress, Find courses, My Plan, Enrolled, Finances, Profile</li><li><b>Instructor:</b> My sections, Section roster, Needs action</li><li><b>Admin:</b> Course sections, Section detail, Create section, Override requests</li></ul></div>
+      <div class="card"><h3 class="h3">Pages in the demo</h3><ul class="clean t-14"><li><b>All roles:</b> Log in, two-step verification, Forgot password</li><li><b>Student:</b> Home, Academics, Degree progress, Find courses, My Plan, Enrolled, Finances, Profile</li><li><b>Instructor:</b> My sections, Section roster, Needs action</li><li><b>Admin:</b> Course sections, Section detail, Create section</li></ul></div>
       <div class="card"><h3 class="h3">Try it on a phone</h3><p class="t-14 muted">Open the demo at phone width (or in your browser's device mode). The layout switches to a bottom tab bar, filters open in a bottom sheet, and cards stack in one column.</p></div>
       <a class="btn btn-primary btn-lg btn-block" href="index.html">Open the demo</a>
     </div>
