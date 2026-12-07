@@ -98,7 +98,7 @@
       title: 'My sections', actions,
       html: `<div class="page">
         <div class="page-head"><div><div class="muted">Welcome back,</div><h1 class="t-28">${esc(me().name)}</h1><div class="sub">${MC.TERM} · Computer Science · ${secs.length} sections</div></div></div>
-        <div class="grid grid-4" style="margin-bottom:16px">
+        <div class="grid grid-4 keep" style="margin-bottom:16px">
           <div class="card stat"><span class="lbl">Sections</span><span class="num">${secs.length}</span></div>
           <div class="card stat"><span class="lbl">Students enrolled</span><span class="num">${students}</span></div>
           <div class="card stat"><span class="lbl">On waitlists</span><span class="num">${wait}</span></div>
@@ -163,7 +163,7 @@
       html: `<div class="page">
         <a class="back" href="#/i/home">${icon('back', 16)} My sections</a>
         <div class="page-head"><div><h1 class="t-28">${esc(C(s.course))} · Sec ${s.sec}</h1><div class="sub">${esc(c.title)} · ${MC.TERM}</div></div><div class="row">${statusOf(s)}${s.hidden ? badge('Hidden', 'b-hidden') : ''}</div></div>
-        <div class="grid grid-4" style="margin-bottom:16px">
+        <div class="grid grid-4 keep" style="margin-bottom:16px">
           <div class="card stat"><span class="lbl">Enrolled</span><span class="num">${s.roster.length}<span class="t-16 muted" style="font-weight:500"> / ${s.cap}</span></span>${capBar(s)}</div>
           <div class="card stat"><span class="lbl">Seats open</span><span class="num">${Math.max(Store.seatsOpen(s), 0)}</span></div>
           <div class="card stat"><span class="lbl">Waitlist</span><span class="num">${s.waitlist.length}</span></div>
