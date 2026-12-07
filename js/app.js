@@ -165,8 +165,7 @@
     ],
     admin: [
       { href: '#/a/home', label: 'Course sections', ic: 'grid', match: /^\/a\/(home|section)/ },
-      { href: '#/a/new', label: 'Create section', ic: 'plus', match: /^\/a\/new/ },
-      { href: '#/a/requests', label: 'Override requests', ic: 'inbox', match: /^\/a\/requests/ }
+      { href: '#/a/new', label: 'Create section', ic: 'plus', match: /^\/a\/new/ }
     ]
   };
   const roleLabel = { student: 'Student', instructor: 'Instructor', admin: 'Department admin' };
@@ -175,7 +174,6 @@
     const st = Store.state;
     if (role === 'student' && label === 'Academics' && st.student.plan.length) return `<span class="pill-count count">${st.student.plan.length}</span>`;
     if (role === 'instructor' && label === 'Needs action') { const n = instructorQueue().length; return n ? `<span class="pill-count count">${n}</span>` : ''; }
-    if (role === 'admin' && label === 'Override requests') { const n = st.requests.filter(r => r.status === 'pending').length; return n ? `<span class="pill-count amber count">${n}</span>` : ''; }
     return '';
   }
   function instructorQueue() {

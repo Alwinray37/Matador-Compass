@@ -49,7 +49,6 @@
       return true;
     }).sort((a, b) => C(a.course).localeCompare(C(b.course)) || a.sec.localeCompare(b.sec));
     const enrolled = all.reduce((a, s) => a + s.roster.length, 0), cap = all.reduce((a, s) => a + s.cap, 0);
-    const pend = Store.state.requests.filter(r => r.status === 'pending').length;
     const tba = all.filter(s => s.instructor === 'tran').length;
     const qs = o => '#/a/home?' + new URLSearchParams({ ...f, ...o }).toString();
     return {
@@ -58,11 +57,11 @@
       html: `<div class="page">
         <div class="page-head"><div><h1 class="t-28">Course sections</h1><div class="sub">${MC.TERM} · Computer Science department schedule</div></div>
           <a class="btn btn-primary" href="#/a/new">${icon('plus', 18)} Create section</a></div>
-        <div class="grid grid-4" style="margin-bottom:16px">
+        <div class="grid grid-4 keep" style="margin-bottom:16px">
           <div class="card stat"><span class="lbl">Sections</span><span class="num">${all.length}</span><span class="t-13 muted">${all.filter(s => s.hidden).length} hidden · ${all.filter(s => s.closed).length} closed</span></div>
           <div class="card stat"><span class="lbl">Seats filled</span><span class="num">${Math.round(enrolled / cap * 100)}%</span><span class="t-13 muted">${enrolled} of ${cap}</span></div>
           <a class="card stat" href="${qs({ st: 'tba' })}" style="color:inherit;text-decoration:none"><span class="lbl">Need an instructor</span><span class="num">${tba}</span><span class="t-13 ${tba ? 'warn-text' : 'muted'}">${tba ? 'Assign before publishing' : 'All assigned'}</span></a>
-          <a class="card stat" href="#/a/requests" style="color:inherit;text-decoration:none"><span class="lbl">Override requests</span><span class="num">${pend}</span><span class="t-13 muted">Pending decisions</span></a>
+          <div class="card stat"><span class="lbl">On waitlists</span><span class="num">${all.reduce((a, s) => a + s.waitlist.length, 0)}</span><span class="t-13 muted">Instructor adds or sends a code</span></div>
         </div>
         <section class="card">
           <form class="row wrap" id="af" style="margin-bottom:14px;gap:10px">
@@ -209,8 +208,7 @@
     const s = Store.section(params.id);
     if (!s) return { html: '<div class="empty">Section not found. <a href="#/a/home">Back</a></div>' };
     const c = Store.course(s.course);
-    const tab = query.tab || 'enrolled';
-    const reqs = Store.state.requests.filter(r => r.sectionId === s.id);
+    const tab = query.tab === 'wait' ? 'wait' : 'enrolled';
     return {
       title: `${C(s.course)} Sec ${s.sec}`,
       actions: {
@@ -237,32 +235,26 @@
             save(); UI.toast(`${n} dropped`); App.rerender();
           });
         },
-        addwl: el => IA().addFromWaitlist(s.id, el.dataset.n),
-        approve: el => { const r = Store.state.requests.find(x => x.id === el.dataset.r); IA().issueCode(r.sectionId, r.student, r.id); },
-        deny: el => IA().deny(el.dataset.r)
       },
       html: `<div class="page">
         <a class="back" href="#/a/home">${icon('back', 16)} Course sections</a>
         <div class="page-head"><div><h1 class="t-28">${esc(C(s.course))} · Sec ${s.sec}</h1><div class="sub">${esc(c.title)} · ${MC.TERM} · Class ${s.id.replace('s', '1')}</div></div><div class="row wrap">${statusBadges(s)}</div></div>
         <div class="cols-main">
           <div class="stack">
-            <div class="grid grid-3">
+            <div class="grid grid-3 keep">
               <div class="card stat"><span class="lbl">Enrolled</span><span class="num">${s.roster.length}<span class="t-16 muted" style="font-weight:500"> / ${s.cap}</span></span>${IA().capBar(s)}</div>
+              <div class="card stat"><span class="lbl">Seats open</span><span class="num">${Math.max(Store.seatsOpen(s), 0)}</span></div>
               <div class="card stat"><span class="lbl">Waitlist</span><span class="num">${s.waitlist.length}</span></div>
-              <div class="card stat"><span class="lbl">Requests</span><span class="num">${reqs.filter(r => r.status === 'pending').length}</span><span class="t-13 muted">pending</span></div>
             </div>
             <section class="card">
               <div class="tabs" role="tablist">
                 <a role="tab" href="#/a/section/${s.id}?tab=enrolled" class="${tab === 'enrolled' ? 'on' : ''}">Enrolled (${s.roster.length})</a>
                 <a role="tab" href="#/a/section/${s.id}?tab=wait" class="${tab === 'wait' ? 'on' : ''}">Waitlist (${s.waitlist.length})</a>
-                <a role="tab" href="#/a/section/${s.id}?tab=req" class="${tab === 'req' ? 'on' : ''}">Override requests (${reqs.length})</a>
               </div>
               ${tab === 'enrolled' ? `<div class="table-wrap"><table class="table responsive"><thead><tr><th>#</th><th>Student</th><th>Status</th><th></th></tr></thead><tbody>
                   ${s.roster.map((n, i) => `<tr><td data-label="#">${i + 1}</td><td data-label="Student"><div class="row"><span class="avatar sm">${UI.initials(n)}</span>${esc(n)}</div></td><td data-label="Status">${badge('Enrolled', 'b-enrolled')}</td><td style="text-align:right"><button class="btn btn-quiet btn-sm" data-act="drop" data-n="${esc(n)}">Drop</button></td></tr>`).join('') || `<tr><td colspan="4"><div class="empty">No students enrolled yet.</div></td></tr>`}
                 </tbody></table></div>`
-              : tab === 'wait' ? (s.waitlist.length ? `<ul class="list">${s.waitlist.map((n, i) => `<li class="row between item"><div><div class="title">${i + 1}. ${esc(n)}</div></div><button class="btn btn-secondary btn-sm" data-act="addwl" data-n="${esc(n)}">${icon('plus', 16)} Enroll</button></li>`).join('')}</ul>` : '<div class="empty">No one is on the waitlist.</div>')
-              : (reqs.length ? `<ul class="list">${reqs.map(r => `<li class="item"><div class="row between" style="gap:10px;flex-wrap:wrap"><div class="grow"><div class="title">${esc(r.student)}</div><div class="meta">"${esc(r.reason)}" · ${esc(r.created)}</div></div>
-                  ${r.status === 'pending' ? `<div class="row"><button class="btn btn-quiet btn-sm" data-act="deny" data-r="${r.id}">Deny</button><button class="btn btn-secondary btn-sm" data-act="approve" data-r="${r.id}">Approve</button></div>` : badge(r.status === 'approved' ? 'Approved · ' + r.code : 'Denied', r.status === 'approved' ? 'b-approved' : 'b-neutral')}</div></li>`).join('')}</ul>` : '<div class="empty">No override requests for this section.</div>')}
+              : (s.waitlist.length ? `<ul class="list">${s.waitlist.map((n, i) => `<li class="row between item"><div><div class="title">${i + 1}. ${esc(n)}</div></div><span class="t-13 muted">Instructor decides</span></li>`).join('')}</ul>` : '<div class="empty">No one is on the waitlist.</div>')}
             </section>
           </div>
           <div class="stack">
@@ -286,23 +278,6 @@
             ${previewHTML(s)}
           </div>
         </div></div>`
-    };
-  });
-
-  /* ---------- Override requests (all sections) ---------- */
-  App.route('/a/requests', 'admin', () => {
-    const reqs = Store.state.requests;
-    return {
-      title: 'Override requests',
-      actions: {
-        approve: el => { const r = reqs.find(x => x.id === el.dataset.r); IA().issueCode(r.sectionId, r.student, r.id); },
-        deny: el => IA().deny(el.dataset.r)
-      },
-      html: `<div class="page narrow">
-        <div class="page-head"><div><h1 class="t-28">Override requests</h1><div class="sub">Add code requests across the department. Instructors see the same decisions.</div></div></div>
-        <section class="card">${reqs.length ? `<ul class="list">${reqs.map(r => { const s = Store.section(r.sectionId); return `<li class="item"><div class="row between" style="gap:10px;flex-wrap:wrap;align-items:flex-start"><div class="grow"><div class="row wrap"><span class="bold">${esc(r.student)}</span><span class="t-13 muted">${esc(C(s.course))} Sec ${s.sec} · ${esc(Store.instName(s.instructor))}</span></div><div class="meta" style="margin-top:2px">"${esc(r.reason)}" · ${esc(r.created)}</div></div>
-          ${r.status === 'pending' ? `<div class="row"><button class="btn btn-quiet btn-sm" data-act="deny" data-r="${r.id}">Deny</button><button class="btn btn-secondary btn-sm" data-act="approve" data-r="${r.id}">Approve</button></div>` : badge(r.status === 'approved' ? 'Approved · ' + r.code : 'Denied', r.status === 'approved' ? 'b-approved' : 'b-neutral')}</div></li>`; }).join('')}</ul>` : '<div class="empty">No requests.</div>'}</section>
-      </div>`
     };
   });
 })();

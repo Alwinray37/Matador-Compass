@@ -464,7 +464,8 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
   .tabbar a.active { color: var(--primary); }
   .tabbar a .pill-count { position: absolute; top: 6px; left: calc(50% + 6px); min-width: 18px; height: 18px; font-size: 11px; }
   .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
-  .grid-2.keep, .grid-4.keep { grid-template-columns: 1fr 1fr; }
+  .grid-2.keep, .grid-3.keep, .grid-4.keep { grid-template-columns: 1fr 1fr; }
+  .grid-3.keep > :first-child { grid-column: 1 / -1; }
   .page-head { margin-bottom: 16px; }
   .t-28 { font-size: 26px; }
   .card { padding: 16px; }

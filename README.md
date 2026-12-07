@@ -100,7 +100,7 @@ Hash-based, e.g. `index.html#/s/plan`. Query strings work too: `#/s/academics?te
 - All roles: `/login`, `/verify`, `/forgot`
 - Student: `/s/home`, `/s/academics`, `/s/dpr`, `/s/search`, `/s/plan`, `/s/enrolled`, `/s/finances`, `/s/profile`
 - Instructor: `/i/home`, `/i/requests`, `/i/section/:id`
-- Admin: `/a/home`, `/a/new`, `/a/section/:id`, `/a/requests`
+- Admin: `/a/home`, `/a/new`, `/a/section/:id`
 
 ### Adding or editing a page
 
