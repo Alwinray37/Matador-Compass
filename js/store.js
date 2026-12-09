@@ -25,7 +25,7 @@
       { id: 'r3', type: 'addcode', sectionId: 's1051', student: 'Priya Desai', reason: 'Completed networking coursework at another CSU.', status: 'approved', code: '48213', created: 'Nov 28' }
     ];
     return {
-      v: 3,
+      v: 4,
       sections,
       requests,
       seq: 2000,
@@ -59,7 +59,7 @@
     try {
       const raw = localStorage.getItem(KEY);
       state = raw ? JSON.parse(raw) : seedState();
-      if (!state || state.v !== 3) state = seedState();
+      if (!state || state.v !== 4) state = seedState();
     } catch (e) { state = seedState(); }
     return state;
   }

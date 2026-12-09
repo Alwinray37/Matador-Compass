@@ -145,6 +145,7 @@
     st().codes[id] = v; save(); UI.toast('Add code accepted. This class is ready to enroll.'); App.rerender();
   }
   const sharedActions = {
+    instructor: el => instructorSheet(el.dataset.i),
     add: el => addToPlan(el.dataset.id),
     remove: el => removeFromPlan(el.dataset.id),
     waitlist: el => joinWaitlist(el.dataset.id),
@@ -275,13 +276,15 @@
   };
 
   /* Weekly schedule card (shared by Home and Academics) */
+  /* Instructor name that opens their details sheet (used in schedules and the section table) */
+  const profLink = id => MC.instructors[id]?.email ? ` · <button class="link-btn" data-act="instructor" data-i="${id}">${esc(Store.instName(id))}</button>` : '';
   function scheduleCard({ term = 'current', day, base }) {
     const s = st();
     const today = ['Mo', 'Tu', 'We', 'Th', 'Fr'][Math.min(Math.max(new Date().getDay() - 1, 0), 4)];
     day = day || today;
     const items = term === 'current'
-      ? MC.currentSchedule.map(c => ({ code: c.label || C(c.course), title: Store.course(c.course).title, type: c.type, where: c.where, days: c.days, start: c.start, end: c.end }))
-      : s.enrolled.map(id => { const x = Store.section(id); return { code: C(x.course), title: Store.course(x.course).title, type: 'Sec ' + x.sec, where: x.mode === 'Online asynchronous' ? 'Online asynchronous' : x.mode + ' · ' + x.room, days: x.days, start: x.start, end: x.end }; });
+      ? MC.currentSchedule.map(c => ({ code: c.label || C(c.course), title: Store.course(c.course).title, type: c.type, where: c.where, days: c.days, start: c.start, end: c.end, inst: c.instructor }))
+      : s.enrolled.map(id => { const x = Store.section(id); return { code: C(x.course), title: Store.course(x.course).title, type: 'Sec ' + x.sec, where: x.mode === 'Online asynchronous' ? 'Online asynchronous' : x.mode + ' · ' + x.room, days: x.days, start: x.start, end: x.end, inst: x.instructor }; });
     const onDay = items.filter(i => i.days.includes(day)).sort((a, b) => a.start - b.start);
     const async = items.filter(i => !i.days.length);
     const dayName = { Mo: 'Monday', Tu: 'Tuesday', We: 'Wednesday', Th: 'Thursday', Fr: 'Friday' };
@@ -290,9 +293,9 @@
               <div class="card-head"><h2>${term === 'current' ? 'This week' : MC.TERM + ' schedule'}</h2><a href="#/s/academics?term=${term}&day=${day}">Full schedule</a></div>
               <div class="days" role="tablist" aria-label="Day">${['Mo', 'Tu', 'We', 'Th', 'Fr', 'Sa'].map(d => { const has = items.some(i => i.days.includes(d)); return `<a role="tab" aria-selected="${d === day}" href="${href(d)}" class="${d === day ? 'on' : ''}">${d}${has ? '<span class="dotmark"></span>' : ''}</a>`; }).join('')}</div>
               <p class="eyebrow" style="margin:16px 0 4px">${dayName[day] || 'Saturday'} · ${onDay.length} class${onDay.length === 1 ? '' : 'es'}</p>
-              ${onDay.length ? onDay.map(i => `<div class="timeline-item"><div class="time">${Store.fmtTime(i.start)}<br>${Store.fmtTime(i.end)}</div><div><div class="bold t-14">${esc(i.code)} · ${esc(i.title)}</div><div class="t-13 muted">${esc(i.type)} · ${esc(i.where)}</div></div></div>`).join('')
+              ${onDay.length ? onDay.map(i => `<div class="timeline-item"><div class="time">${Store.fmtTime(i.start)}<br>${Store.fmtTime(i.end)}</div><div><div class="bold t-14">${esc(i.code)} · ${esc(i.title)}</div><div class="t-13 muted">${esc(i.type)} · ${esc(i.where)}${profLink(i.inst)}</div></div></div>`).join('')
                 : `<div class="empty" style="padding:20px">No classes this day.${term === 'next' && !s.enrolled.length ? ' <a href="#/s/search">Find courses</a>' : ''}</div>`}
-              ${async.map(i => `<div class="timeline-item"><div class="time">No set time</div><div><div class="bold t-14">${esc(i.code)} · ${esc(i.title)}</div><div class="t-13 muted">Online asynchronous</div></div></div>`).join('')}
+              ${async.map(i => `<div class="timeline-item"><div class="time">No set time</div><div><div class="bold t-14">${esc(i.code)} · ${esc(i.title)}</div><div class="t-13 muted">Online asynchronous${profLink(i.inst)}</div></div></div>`).join('')}
             </section>` };
   }
 
@@ -477,7 +480,7 @@
     if (f.days.length && (!s.days.length || !s.days.every(d => f.days.includes(d)))) return false;
     return true;
   }
-  const DEPTS = { COMP: 'Computer Science', MATH: 'Mathematics', POLS: 'Political Science', 'CH S': 'Chicana/o Studies', AFRS: 'Africana Studies' };
+  const DEPTS = { COMP: 'Computer Science', MATH: 'Mathematics', POLS: 'Political Science', 'CH S': 'Chicana/o Studies', AFRS: 'Africana Studies', AAS: 'Asian American Studies', 'R S': 'Religious Studies' };
   const DAY_PILLS = [['M', 'Mo', 'Monday'], ['T', 'Tu', 'Tuesday'], ['W', 'We', 'Wednesday'], ['Th', 'Th', 'Thursday'], ['F', 'Fr', 'Friday'], ['S', 'Sa', 'Saturday']];
   const MODES = ['In person', 'Hybrid', 'Online', 'Online asynchronous'];
   const offered = () => Object.keys(MC.courses).filter(cid => visibleSections(cid).length);
@@ -523,7 +526,7 @@
     return `<table class="table responsive sec-table"><thead><tr><th>Course</th><th>Instructor</th><th>Days</th><th>Time</th><th>Mode</th><th>Seats</th><th><span class="sr-only">Action</span></th></tr></thead><tbody>
       ${shown.map(s => { const w = secWarnings(s); return `<tr class="${w.length ? 'has-warn' : ''}">
         <td data-label="Course" class="bold">${esc(C(s.course))}-${s.sec}</td>
-        <td data-label="Instructor">${esc(last(Store.instName(s.instructor)))}</td>
+        <td data-label="Instructor">${MC.instructors[s.instructor]?.email ? `<button class="link-btn" data-act="instructor" data-i="${s.instructor}" aria-label="About ${esc(Store.instName(s.instructor))}">${esc(last(Store.instName(s.instructor)))}</button>` : esc(last(Store.instName(s.instructor)))}</td>
         <td data-label="Days">${s.days.length ? s.days.map(d => DAY_PILLS.find(p => p[1] === d)[0]).join('') : '—'}</td>
         <td data-label="Time">${esc(Store.fmtRange(s))}</td>
         <td data-label="Mode">${esc(s.mode)}</td>
@@ -539,6 +542,7 @@
     const isOpen = !!st().expanded[cid];
     const inCart = st().plan.some(id => Store.section(id).course === cid);
     return `<div class="course ${isOpen ? 'open' : ''}" id="c-${cid}">
+      <button class="link-btn course-info" data-act="coursedesc" data-id="${cid}" aria-label="${esc(C(cid))} course description">Description</button>
       <button class="course-head" data-act="expand" data-id="${cid}" aria-expanded="${isOpen}">
         <div class="grow"><div class="title">${esc(C(cid))}${inCart ? ' ' + badge(st().cart.some(id => Store.section(id).course === cid) ? 'In cart' : 'Planned', 'b-planned') : ''}</div>
         <div class="meta" style="margin-bottom:0">${esc(c.title)} · ${c.units} units · ${pre.ok ? esc(pre.summary) : '<span class="warn-text">' + esc(pre.summary) + '</span>'}</div></div>
@@ -555,18 +559,62 @@
     const need = r.units ? r.units - (r.unitsHave || 0) : 0;
     return [need ? `Needs ${need} units` : 'Not met', 'b-warn', 'needs'];
   }
+  /* Courses already counted toward a requirement, DPR style: completed, transfer, in progress, enrolled */
+  function takenFor(r) {
+    const out = [], stu = MC.student;
+    (r.taken || []).forEach(([term, code, title, units, grade]) => out.push({ term, code, title, units, grade }));
+    Object.keys(MC.courses).filter(cid => MC.courses[cid].req.includes(r.id)).forEach(cid => {
+      const c = MC.courses[cid];
+      if (stu.completed[cid]) out.push({ cid, term: stu.terms[cid] || '', code: C(cid), title: c.title, units: c.units, grade: stu.completed[cid] });
+      else if (stu.inProgress.includes(cid)) out.push({ cid, term: MC.CURRENT_TERM, code: C(cid), title: c.title, units: c.units, ip: true });
+    });
+    st().enrolled.map(Store.section).filter(s => s && MC.courses[s.course].req.includes(r.id)).forEach(s => out.push({ cid: s.course, term: MC.TERM, code: C(s.course), title: MC.courses[s.course].title, units: MC.courses[s.course].units, ip: true }));
+    const key = t => { const [season, y] = (t.term || '').split(' '); return (+y || 0) * 4 + ['Winter', 'Spring', 'Summer', 'Fall'].indexOf(season); };
+    return out.sort((a, b) => key(a) - key(b));
+  }
+  function courseSheet(cid) {
+    const c = Store.course(cid), pre = Store.prereqInfo(cid);
+    const reqs = MC.requirements.filter(r => c.req.includes(r.id));
+    const secs = visibleSections(cid);
+    UI.sheet({ title: `${C(cid)} · ${c.title}`, body: `
+      <p class="t-14 muted" style="margin-bottom:14px">${c.units} units · ${esc(DEPTS[c.subj] || c.subj)}</p>
+      <p style="font-size:15px;margin-bottom:16px">${esc(c.desc || 'No description available.')}</p>
+      <dl class="kv">
+        <dt>Prerequisites</dt><dd>${pre.list.length ? pre.list.map(p => `<span class="${p.state === 'missing' ? 'warn-text' : ''}">${esc(p.text)}</span>`).join('<br>') : 'None'}</dd>
+        <dt>Counts toward</dt><dd>${reqs.length ? reqs.map(r => esc(r.name.split(':')[0])).join('<br>') : 'Not used in your degree'}</dd>
+        <dt>${MC.TERM}</dt><dd>${secs.length ? `${secs.length} section${secs.length === 1 ? '' : 's'} · ${secs.filter(s => !s.closed && Store.seatsOpen(s) > 0).length} with open seats` : 'Not offered'}</dd>
+      </dl>`,
+      foot: `<button class="btn btn-primary" data-close>Done</button>` });
+  }
+  function instructorSheet(id) {
+    const p = MC.instructors[id];
+    const terms = {};
+    MC.currentSchedule.filter(c => c.instructor === id).forEach(c => (terms[c.course] = terms[c.course] || new Set()).add(MC.CURRENT_TERM));
+    Store.state.sections.filter(s => s.instructor === id && !s.hidden).forEach(s => (terms[s.course] = terms[s.course] || new Set()).add(MC.TERM));
+    const courses = Object.keys(terms).sort((a, b) => C(a).localeCompare(C(b)));
+    UI.sheet({ title: p.name, body: `
+      <div class="row" style="gap:12px;margin-bottom:16px"><span class="avatar">${UI.initials(p.name)}</span><div><div class="bold">${esc(p.name)}</div><div class="t-13 muted">${esc(p.dept)}</div></div></div>
+      <dl class="kv" style="margin-bottom:14px">
+        <dt>Email</dt><dd><a href="mailto:${esc(p.email)}">${esc(p.email)}</a></dd>
+        <dt>Department</dt><dd>${esc(p.dept)}</dd>
+      </dl>
+      <p class="eyebrow" style="margin-bottom:6px">Courses</p>
+      <ul class="list">${courses.map(cid => `<li class="row between item" style="gap:10px"><div><div class="title">${esc(C(cid))}</div><div class="meta">${esc(Store.course(cid).title)}</div></div><span class="t-12 muted" style="text-align:right">${[...terms[cid]].join('<br>')}</span></li>`).join('') || '<li class="item muted">No courses listed</li>'}</ul>`,
+      foot: `<button class="btn btn-primary" data-close>Done</button>` });
+  }
   function reqRow(r, f) {
     const [label, cls, dot] = reqBadge(r);
     const open = !!st().reqOpen[r.id];
     const status = Store.reqStatus(r);
-    const cids = offered().filter(cid => MC.courses[cid].req.includes(r.id) && !MC.student.completed[cid] && !MC.student.inProgress.includes(cid) && applicOk(cid, f));
+    const taken = takenFor(r);
+    const takenIds = taken.map(t => t.cid).filter(Boolean);
+    const cids = offered().filter(cid => MC.courses[cid].req.includes(r.id) && !takenIds.includes(cid) && applicOk(cid, f));
+    const needMore = status === 'Unfulfilled' || status === 'Planned';
     let body = '';
-    if (open) {
-      if (status === 'Complete' || status === 'In Progress') body = `<p class="t-14 muted">${esc(r.detail || '')}</p>`;
-      else body = `${r.note ? `<p class="t-14 muted" style="margin-bottom:4px">${esc(r.note)}</p>` : ''}
-        <p class="t-13 faint" style="margin-bottom:10px">${cids.length ? 'Courses that count toward this requirement. Open one to see its sections.' : 'No courses offered this term match your filters.'}</p>
-        ${cids.map(cid => courseCard(cid, f)).join('')}`;
-    }
+    if (open) body = `<p class="req-rule">${esc(r.rule || r.choose || '')}${r.choose && r.choose !== r.rule ? ` <span class="muted">· ${esc(r.choose)}</span>` : ''}</p>
+        ${r.note ? `<p class="t-13 muted" style="margin:-4px 0 10px">${esc(r.note)}</p>` : ''}
+        ${taken.length ? `<table class="taken"><tbody>${taken.map(t => `<tr class="${t.ip ? 'ip' : ''}"><td>${esc(t.term)}</td><td class="bold">${esc(t.code)}</td><td>${t.units.toFixed(1)}</td><td>${t.ip ? '<span class="ip-tag">IP</span>' : esc(t.grade)}</td><td class="t">${esc(t.title)}</td></tr>`).join('')}</tbody></table>` : ''}
+        ${needMore ? `<p class="eyebrow" style="margin:${taken.length ? '14px' : '2px'} 0 8px">${cids.length ? `Choose from · ${MC.TERM}` : 'Nothing offered this term matches your filters'}</p>${cids.map(cid => courseCard(cid, f)).join('')}` : ''}`;
     return `<li class="req-item ${open ? 'open' : ''}" id="r-${r.id}">
       <button class="req-head" data-act="reqtoggle" data-id="${r.id}" aria-expanded="${open}">
         <span class="req-dot ${dot}" aria-hidden="true">${dot === 'met' ? icon('check', 14) : ''}</span>
@@ -653,7 +701,8 @@
       daypill(el) { const on = !el.classList.contains('on'); el.classList.toggle('on', on); el.setAttribute('aria-pressed', on); },
       clearsearch(el, e) { e && e.preventDefault(); f.dept = ''; f.num = ''; save(); App.rerender(); },
       clearfilters(el, e) { e && e.preventDefault(); Object.assign(f, { openOnly: false, modes: [], days: [], applic: [] }); save(); App.rerender(); },
-      filters() { filterSheet(f); }
+      filters() { filterSheet(f); },
+      coursedesc(el) { courseSheet(el.dataset.id); }
     };
     return {
       title: 'Find courses', actions,
