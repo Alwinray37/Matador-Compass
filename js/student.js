@@ -187,20 +187,33 @@
       ${st().hold.step === 2 ? 'Your document is under review. Enrollment stays blocked until it clears; your plan is saved.' : 'Missing verification document. This blocks enrollment and your aid payout until it\'s cleared.'}
       <div class="actions"><a href="#" data-act="resolvehold">${st().hold.step === 2 ? 'Check status ›' : 'Resolve hold ›'}</a></div></div>` : '';
 
-  const PARKING = { date: 'Dec 1, 2026', desc: 'Parking permit, Spring 2027', amount: 236 };
+  const PARKING = { date: 'Dec 1, 2026', desc: 'Parking permit, Spring 2027', amount: 236, start: new Date(2027, 0, 19), end: new Date(2027, 4, 22), valid: 'Jan 19 – May 22, 2027' };
+  const carStr = p => p.make ? `${p.color} ${p.year || ''} ${p.make} ${p.model}`.replace(/\s+/g, ' ').trim() : (p.car || '');
+  /* Permit status from today's date: upcoming before the term, active during, expired after */
+  function permitStatus() {
+    if (!st().parking) return { key: 'none', label: 'No permit', cls: 'b-neutral', text: 'Buy a permit to park in student lots.' };
+    const day = 864e5, now = new Date(), left = Math.ceil((PARKING.end - now) / day);
+    if (now < PARKING.start) return { key: 'upcoming', label: 'Starts Jan 19', cls: 'b-info', text: `Valid from Jan 19, 2027 · starts in ${Math.ceil((PARKING.start - now) / day)} days`, pct: 0 };
+    if (left < 0) return { key: 'expired', label: 'Expired', cls: 'b-neutral', text: 'Expired May 22, 2027' };
+    const pct = Math.round((now - PARKING.start) / (PARKING.end - PARKING.start) * 100);
+    return left <= 14 ? { key: 'expiring', label: 'Expiring soon', cls: 'b-warn', text: `Expires May 22, 2027 · ${left} day${left === 1 ? '' : 's'} left`, pct }
+      : { key: 'active', label: 'Active', cls: 'b-success', text: `Expires May 22, 2027 · ${left} days left`, pct };
+  }
+  const VEHICLE_FIELDS = p => `
+      <div class="grid grid-2 keep" style="gap:10px;margin-bottom:10px">
+        <div class="field"><label for="pk-make">Make</label><input class="input" id="pk-make" placeholder="Toyota" value="${esc(p.make || '')}"></div>
+        <div class="field"><label for="pk-model">Model</label><input class="input" id="pk-model" placeholder="Corolla" value="${esc(p.model || '')}"></div>
+        <div class="field"><label for="pk-color">Color</label><input class="input" id="pk-color" placeholder="Silver" value="${esc(p.color || '')}"></div>
+        <div class="field"><label for="pk-year">Year</label><input class="input" id="pk-year" inputmode="numeric" maxlength="4" placeholder="2020" value="${esc(p.year || '')}"></div>
+        <div class="field"><label for="pk-plate">License plate</label><input class="input" id="pk-plate" autocapitalize="characters" placeholder="8ABC123" value="${esc(p.plate || '')}"></div>
+        <div class="field"><label for="pk-state">State</label><input class="input" id="pk-state" maxlength="2" autocapitalize="characters" value="${esc(p.state || 'CA')}"></div>
+      </div>`;
+  const readVehicle = sc => { const v = id => sc.querySelector('#pk-' + id).value.trim(); return { make: v('make'), model: v('model'), color: v('color'), year: v('year'), plate: v('plate').toUpperCase(), state: v('state').toUpperCase() }; };
   const allCharges = () => st().parking ? [PARKING, ...MC.charges] : MC.charges;
   const amountDue = () => { const c = allCharges(); return Math.max(c.reduce((a, x) => a + (x.amount > 0 ? x.amount : 0), 0) + c.reduce((a, x) => a + (x.amount < 0 ? x.amount : 0), 0) - st().paid, 0); };
   const buyParking = () => UI.sheet({ title: 'Buy parking permit', body: `
       <p class="t-14 muted" style="margin-bottom:14px">Spring 2027 student permit · <b class="money">${UI.money(PARKING.amount)}</b>. Valid in all student lots and structures.</p>
-      <p class="eyebrow" style="margin-bottom:8px">Vehicle</p>
-      <div class="grid grid-2 keep" style="gap:10px;margin-bottom:10px">
-        <div class="field"><label for="pk-make">Make</label><input class="input" id="pk-make" placeholder="Toyota"></div>
-        <div class="field"><label for="pk-model">Model</label><input class="input" id="pk-model" placeholder="Corolla"></div>
-        <div class="field"><label for="pk-color">Color</label><input class="input" id="pk-color" placeholder="Silver"></div>
-        <div class="field"><label for="pk-year">Year</label><input class="input" id="pk-year" inputmode="numeric" maxlength="4" placeholder="2020"></div>
-        <div class="field"><label for="pk-plate">License plate</label><input class="input" id="pk-plate" autocapitalize="characters" placeholder="8ABC123"></div>
-        <div class="field"><label for="pk-state">State</label><input class="input" id="pk-state" maxlength="2" autocapitalize="characters" value="CA"></div>
-      </div>
+      <p class="eyebrow" style="margin-bottom:8px">Vehicle</p>${VEHICLE_FIELDS({})}
       <p class="eyebrow" style="margin:16px 0 8px">Payment</p>
       <div class="field" style="margin-bottom:10px"><label for="pk-name">Name on card</label><input class="input" id="pk-name" autocomplete="cc-name"></div>
       <div class="field" style="margin-bottom:10px"><label for="pk-card">Card number</label><input class="input" id="pk-card" inputmode="numeric" autocomplete="cc-number" placeholder="1234 5678 9012 3456"></div>
@@ -222,10 +235,44 @@
       if (v('cvc') && !/^\d{3,4}$/.test(v('cvc'))) bad.push('cvc');
       const err = sc.querySelector('#pk-err');
       if (missing.length || bad.length) { [...missing, ...bad].forEach(id => sc.querySelector('#pk-' + id).classList.add('error')); err.hidden = false; err.textContent = missing.length ? 'Fill in the highlighted fields.' : 'Check the card number, expiration (MM/YY) and CVC.'; return; }
-      st().parking = { plate: v('plate').toUpperCase(), state: v('state').toUpperCase(), car: `${v('color')} ${v('year')} ${v('make')} ${v('model')}`.replace(/\s+/g, ' ') };
+      const n = () => Math.floor(Math.random() * 900000 + 100000);
+      st().parking = { ...readVehicle(sc), last4: v('card').replace(/\D/g, '').slice(-4), permit: 'SP27-' + n(), conf: 'PK' + n(),
+        bought: new Date().toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) };
       st().paid += PARKING.amount;
-      save(); UI.closeSheet(); UI.toast('Parking permit purchased'); App.rerender();
+      save(); App.rerender(); parkingReceipt(true);
     } } });
+  const updateVehicle = () => UI.sheet({ title: 'Update vehicle', body: `
+      <p class="t-14 muted" style="margin-bottom:14px">Your permit follows your plate. Changes reach campus plate readers within an hour.</p>
+      ${VEHICLE_FIELDS(st().parking)}
+      <span class="err" id="pk-err" hidden style="margin-top:10px"></span>`,
+    foot: `<button class="btn btn-secondary" data-close>Cancel</button><button class="btn btn-primary" data-sact="save">Save vehicle</button>`,
+    actions: { save(el, e, sc) {
+      const car = readVehicle(sc), req = ['make', 'model', 'color', 'plate', 'state'];
+      sc.querySelectorAll('.input').forEach(i => i.classList.remove('error'));
+      const missing = req.filter(k => !car[k]);
+      if (missing.length) { missing.forEach(k => sc.querySelector('#pk-' + k).classList.add('error')); const err = sc.querySelector('#pk-err'); err.hidden = false; err.textContent = 'Fill in the highlighted fields.'; return; }
+      Object.assign(st().parking, car); delete st().parking.car;
+      save(); UI.closeSheet(); UI.toast('Vehicle updated'); App.rerender();
+    } } });
+  /* Receipt sheet: shown right after paying, and again from the Finance summary link */
+  const parkingReceipt = (fresh) => {
+    const p = st().parking;
+    UI.sheet({ title: fresh ? 'Payment complete' : 'Parking permit', body: `
+      <div class="hero-check">${icon('check', 34)}</div>
+      <h3 class="t-22" style="text-align:center">${fresh ? 'Your permit is active' : 'Spring 2027 permit'}</h3>
+      <p class="t-14 muted" style="text-align:center;margin:4px 0 18px">Your plate is your permit. No hang tag needed: campus readers check it in every student lot and structure.</p>
+      <dl class="kv" style="margin-bottom:16px">
+        <dt>Permit</dt><dd class="bold">${esc(p.permit || 'SP27')}</dd>
+        <dt>Valid</dt><dd>${PARKING.valid}</dd>
+        <dt>Vehicle</dt><dd>${esc(carStr(p))}</dd>
+        <dt>Plate</dt><dd class="bold">${esc(p.plate)} · ${esc(p.state)}</dd>
+        <dt>Paid</dt><dd><span class="money">${UI.money(PARKING.amount)}</span>${p.last4 ? ` · card ending ${esc(p.last4)}` : ''}</dd>
+        ${p.conf ? `<dt>Confirmation</dt><dd>${esc(p.conf)}</dd>` : ''}
+      </dl>
+      <p class="t-13 muted">A receipt was sent to your campus email. The charge and payment show in Finances.</p>
+      <p class="t-12 faint" style="margin-top:8px">Demo only. No real payment was made.</p>`,
+      foot: `<a class="btn btn-secondary" href="#/s/parking">View permit</a><button class="btn btn-primary" data-close>Done</button>` });
+  };
 
   /* Weekly schedule card (shared by Home and Academics) */
   function scheduleCard({ term = 'current', day, base }) {
@@ -301,7 +348,7 @@
                 <div class="card-head"><h2>Finance summary</h2><a href="#/s/finances">Details</a></div>
                 <div class="t-28 money">${UI.money(due)}</div>
                 <p class="t-14 muted" style="margin-bottom:6px">Amount due · Jan 15, 2027</p>
-                ${linkList([['Account information', '#/s/finances'], ['Financial aid and awards', '#/s/finances'], ['Enroll in payment plan', '#/s/finances'], s.parking ? ['Parking permit · ' + s.parking.plate + ' (purchased)', '#/s/finances'] : ['Buy parking permit', '#', 'parking']])}
+                ${linkList([['Account information', '#/s/finances'], ['Financial aid and awards', '#/s/finances'], ['Enroll in payment plan', '#/s/finances'], s.parking ? ['Parking permit · ' + s.parking.plate, '#/s/parking'] : ['Buy parking permit', '#', 'parking']])}
               </section>
               <section class="card">
                 <div class="card-head"><h2>Resources</h2></div>
@@ -867,7 +914,8 @@
             actions: { go(el, e, sc) { const sel = sc.querySelector('input[name=amt]:checked').value; const v = sel === 'other' ? parseFloat(sc.querySelector('#otheramt').value.replace(/[$,]/g, '')) : parseFloat(sel); if (!(v > 0)) { UI.toast('Enter an amount'); return; } S.paid += Math.min(v, owe); save(); UI.closeSheet(); UI.toast(`Payment of ${UI.money(Math.min(v, owe))} received`); App.rerender(); } } });
         },
         award(el) { S.awards[el.dataset.id] = el.dataset.v; save(); UI.toast(`${MC.awards.find(a => a.id === el.dataset.id).name} ${el.dataset.v.toLowerCase()}`); App.rerender(); },
-        plan() { UI.toast('Payment plan: 3 installments. Demo only.'); }
+        plan() { UI.toast('Payment plan: 3 installments. Demo only.'); },
+        parking() { buyParking(); }
       },
       html: `<div class="page">
         <div class="page-head"><div><h1 class="t-28">Finances</h1><div class="sub">${MC.TERM} · Student account</div></div></div>
@@ -901,6 +949,10 @@
                 ${S.hold.active ? `<div class="item"><div class="row between"><div class="title">Financial aid verification</div>${badge(S.hold.step === 2 ? 'Under review' : 'Action required', 'b-warn')}</div><div class="meta" style="margin:4px 0 10px">Blocks: enrollment, aid payout</div><button class="btn btn-secondary btn-block" data-act="resolvehold">${S.hold.step === 2 ? 'Check status' : 'Resolve hold'}</button></div>`
                   : `<p class="t-14 muted">${icon('check', 16)} No holds on your account.</p>`}
               </section>
+              <section class="card"><div class="card-head"><h2>Parking permit</h2>${badge(permitStatus().label, permitStatus().cls)}</div>
+                ${S.parking ? `<p class="t-14 muted" style="margin-bottom:10px">${esc(S.parking.plate)} · ${esc(permitStatus().text)}</p><a class="btn btn-secondary btn-block" href="#/s/parking">View permit</a>`
+                  : `<p class="t-14 muted" style="margin-bottom:10px">Spring 2027 student permit · <span class="money">${UI.money(PARKING.amount)}</span></p><button class="btn btn-secondary btn-block" data-act="parking">Buy parking permit</button>`}
+              </section>
               <section class="card"><div class="card-head"><h2>Academic progress status</h2>${badge('Meeting', 'b-success')}</div><p class="t-14 muted">You meet Satisfactory Academic Progress for aid.</p></section>
               <section class="card"><div class="card-head"><h2>My account</h2></div>
                 ${linkList([['Account information'], ['Direct deposit · Not set up'], ['Pay photo processing fee'], ['1098-T tax form'], ['Student fee information']])}
@@ -909,6 +961,55 @@
             </div>
           </div>
         </div></div>`
+    };
+  });
+
+  /* ================= PARKING PERMIT ================= */
+  App.route('/s/parking', 'student', () => {
+    const p = st().parking, ps = permitStatus();
+    return {
+      title: 'Parking permit',
+      actions: { buy() { buyParking(); }, vehicle() { updateVehicle(); }, receipt() { parkingReceipt(false); } },
+      html: `<div class="page narrow" style="max-width:720px">
+        <a class="back" href="#/s/finances">${icon('back', 16)} Finances</a>
+        <div class="page-head"><div><h1 class="t-28">Parking permit</h1><div class="sub">${MC.TERM} · Student permit</div></div></div>
+        ${!p ? `<section class="card"><div class="empty" style="padding:24px 8px">
+            <p class="t-18 bold" style="margin-bottom:6px">You don't have a parking permit</p>
+            <p class="t-14 muted" style="margin-bottom:16px">Spring 2027 student permit · <span class="money">${UI.money(PARKING.amount)}</span> · valid ${PARKING.valid} in all student lots and structures.</p>
+            <button class="btn btn-primary" data-act="buy">Buy parking permit</button></div></section>`
+        : `<div class="stack">
+          ${ps.key === 'expiring' ? `<div class="banner banner-warn"><div class="b-title">Your permit expires soon</div>Fall 2027 permits go on sale in July.</div>` : ''}
+          ${ps.key === 'expired' ? `<div class="banner banner-info"><div class="b-title">This permit has expired</div>Fall 2027 permits go on sale in July.</div>` : ''}
+          <section class="card">
+            <div class="card-head"><h2>Spring 2027 student permit</h2>${badge(ps.label, ps.cls)}</div>
+            <div class="t-28 bold" style="letter-spacing:.02em">${esc(p.permit || 'SP27')}</div>
+            <p class="t-14 muted" style="margin:2px 0 12px">${esc(ps.text)}</p>
+            ${ps.pct !== undefined ? `<div class="capbar ${ps.key === 'expiring' ? 'limited' : ''}" role="img" aria-label="Permit term ${ps.pct}% used"><span style="width:${ps.pct}%"></span></div>` : ''}
+            <dl class="kv" style="margin-top:14px">
+              <dt>Valid</dt><dd>${PARKING.valid}</dd>
+              <dt>Where</dt><dd>All student lots and structures</dd>
+              <dt>Permit type</dt><dd>Virtual, linked to your plate. No hang tag.</dd>
+            </dl>
+          </section>
+          <section class="card">
+            <div class="card-head"><h2>Vehicle</h2><button class="btn btn-secondary btn-sm" data-act="vehicle">Update vehicle</button></div>
+            <dl class="kv">
+              <dt>Plate</dt><dd class="bold">${esc(p.plate)} · ${esc(p.state)}</dd>
+              <dt>Vehicle</dt><dd>${esc(carStr(p)) || '—'}</dd>
+            </dl>
+            <p class="t-13 muted" style="margin-top:10px">Driving a different car today? Update the plate before you park.</p>
+          </section>
+          <section class="card">
+            <div class="card-head"><h2>Payment</h2><a href="#" data-act="receipt">View receipt</a></div>
+            <dl class="kv">
+              <dt>Paid</dt><dd><span class="money">${UI.money(PARKING.amount)}</span>${p.last4 ? ` · card ending ${esc(p.last4)}` : ''}</dd>
+              ${p.bought ? `<dt>Purchased</dt><dd>${esc(p.bought)}</dd>` : ''}
+              ${p.conf ? `<dt>Confirmation</dt><dd>${esc(p.conf)}</dd>` : ''}
+            </dl>
+          </section>
+          <p class="note">Simulated permit. No real payment or registration.</p>
+        </div>`}
+      </div>`
     };
   });
 
