@@ -33,9 +33,11 @@ Use **Reset demo data** in the sidebar to start a flow from a clean state.
 | Request an add code | **My Plan** → Request add code → give a reason (sheet). Continues in the instructor flow below |
 | Use an add code | **Home** (the approved code shows there) → **My Plan** → Apply code |
 | Join or leave a waitlist | **My Plan** → Join the waitlist (shown on full sections), or leave it |
-| **Enroll in a class** | **My Plan** (Spring 2027) → "Demo: open my enrollment window" → Move to cart (or Use backup if the class is full or conflicts) → Enroll → **Enrolled** (`/s/enrolled`) |
+| **Enroll in a class** | **My Plan** (Spring 2027) → "Demo: open my enrollment window" → Move to cart (or Use backup if the class is full or conflicts) → Enroll → **Enrolled** (`/s/enrolled`). From there: View my schedule, or Add more classes → **Find courses** |
 | Resolve a financial aid hold | Hold banner (on Home or My Plan) → Resolve hold (sheet): download, upload, "Demo: approve now" |
-| See other terms | **My Plan** → term menu. Fall 2026 is read-only; later terms show "not published yet" |
+| See other terms | **My Plan** → term menu. Fall 2026 is read-only; terms after Spring 2027 are draft plans (below) |
+| See the whole plan | **My Plan** → All terms (`/s/plan?view=all`): one block per term with Class, Code, Units and total units, color-coded by status. Tap a term to open it |
+| Plan a future term (draft) | **My Plan** → pick a term after Spring 2027 → Add course (sheet: search, grouped by requirement). Courses stay gray "Draft" with no sections; notes show what each needs and what it unlocks, and "Check order" flags a prerequisite in the same or a later term. Move to… another term, or Remove |
 | Pay a balance | **Finances** (`/s/finances`) → Make a payment (sheet) |
 | Buy a parking permit | **Home** → Finance summary → Buy parking permit (sheet: car and payment info) → Pay → permit receipt → **Parking permit** (`/s/parking`). Also from **Finances** → Parking permit card |
 | Check permit status and expiration | **Home** → Finance summary → "Parking permit · PLATE", or **Finances** → View permit → **Parking permit**: status (starts soon, active, expiring soon, expired), days left, receipt |

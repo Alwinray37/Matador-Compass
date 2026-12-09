@@ -25,7 +25,7 @@
       { id: 'r3', type: 'addcode', sectionId: 's1051', student: 'Priya Desai', reason: 'Completed networking coursework at another CSU.', status: 'approved', code: '48213', created: 'Nov 28' }
     ];
     return {
-      v: 2,
+      v: 3,
       sections,
       requests,
       seq: 2000,
@@ -34,6 +34,7 @@
         backups: {},       // { plannedSectionId: backupSectionId } same course, used if the primary isn't available
         cart: [],          // subset of plan, moved here once enrollment opens; Enroll finalizes these
         enrollOpen: false, // is this student's enrollment appointment open (demo toggle on My Plan)
+        future: { 'Fall 2027': ['COMP482', 'COMP429', 'COMP440'], 'Spring 2028': ['COMP465'] }, // draft course plans for terms after MC.TERM (no sections yet)
         enrolled: ['s1041'],
         waitlisted: [],
         codes: {},
@@ -58,7 +59,7 @@
     try {
       const raw = localStorage.getItem(KEY);
       state = raw ? JSON.parse(raw) : seedState();
-      if (!state || state.v !== 2) state = seedState();
+      if (!state || state.v !== 3) state = seedState();
     } catch (e) { state = seedState(); }
     return state;
   }
