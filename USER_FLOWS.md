@@ -39,7 +39,9 @@ Use **Reset demo data** in the sidebar to start a flow from a clean state.
 | See the whole plan | **My Plan** → All terms (`/s/plan?view=all`): one block per term with Class, Code, Units and total units, color-coded by status. Tap a term to open it |
 | Plan a future term (draft) | **My Plan** → pick a term after Spring 2027 → Add course (sheet: search, grouped by requirement). Courses stay gray "Draft" with no sections; notes show what each needs and what it unlocks, and "Check order" flags a prerequisite in the same or a later term. Move to… another term, or Remove |
 | Pay a balance | **Finances** (`/s/finances`) → Make a payment (sheet) |
-| Buy a parking permit | **Home** → Finance summary → Buy parking permit (sheet: car and payment info) |
+| Buy a parking permit | **Home** → Finance summary → Buy parking permit (sheet: car and payment info) → Pay → permit receipt → **Parking permit** (`/s/parking`). Also from **Finances** → Parking permit card |
+| Check permit status and expiration | **Home** → Finance summary → "Parking permit · PLATE", or **Finances** → View permit → **Parking permit**: status (starts soon, active, expiring soon, expired), days left, receipt |
+| Update the car on a permit | **Parking permit** → Update vehicle (sheet) → Save vehicle |
 | Edit contact info | **Profile** (`/s/profile`) → Contact information (sheet) |
 
 There is no drop or withdraw flow for students.

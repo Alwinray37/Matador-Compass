@@ -99,7 +99,7 @@ Also check this README: demo accounts, file list and route list.
 Hash-based, e.g. `index.html#/s/plan`. Query strings work too: `#/s/academics?term=next&day=We`.
 
 - All roles: `/login`, `/verify`, `/forgot`
-- Student: `/s/home`, `/s/academics`, `/s/dpr`, `/s/search`, `/s/plan`, `/s/enrolled`, `/s/finances`, `/s/profile`
+- Student: `/s/home`, `/s/academics`, `/s/dpr`, `/s/search`, `/s/plan`, `/s/enrolled`, `/s/finances`, `/s/parking`, `/s/profile`
 - Instructor: `/i/home`, `/i/requests`, `/i/section/:id`
 - Admin: `/a/home`, `/a/new`, `/a/section/:id`
 

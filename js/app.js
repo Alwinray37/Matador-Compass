@@ -156,7 +156,7 @@
     student: [
       { href: '#/s/home', label: 'Home', ic: 'home', match: /^\/s\/home/ },
       { href: '#/s/academics', label: 'Academics', ic: 'academics', match: /^\/s\/(academics|dpr|search|plan|enrolled)/ },
-      { href: '#/s/finances', label: 'Finances', ic: 'finances', match: /^\/s\/finances/ },
+      { href: '#/s/finances', label: 'Finances', ic: 'finances', match: /^\/s\/(finances|parking)/ },
       { href: '#/s/profile', label: 'Profile', ic: 'profile', match: /^\/s\/profile/ }
     ],
     instructor: [
