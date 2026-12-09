@@ -135,6 +135,8 @@
   const homeFor = role => ({ student: '#/s/home', instructor: '#/i/home', admin: '#/a/home' }[role] || '#/login');
 
   document.addEventListener('click', e => {
+    /* Placeholder links (href="#") never navigate. Ones without an action simply do nothing. */
+    if (e.target.closest('a[href="#"]')) e.preventDefault();
     const a = e.target.closest('[data-act]');
     if (!a || !App.current) return;
     const fn = App.current.v.actions && App.current.v.actions[a.dataset.act];
