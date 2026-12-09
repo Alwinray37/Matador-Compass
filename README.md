@@ -138,7 +138,7 @@ All three roles read and write the same `Store.state`. An admin closing a sectio
 ## Data and reset gotchas
 
 - **Seed data lives in `js/data.js` and `seedState()` in `js/store.js`.** Editing them does nothing for anyone who already has saved state. Click **Reset demo data** (or clear site data) to see your change.
-- **Changing the state shape** (renaming or removing a field, or a new field that existing code assumes is there): bump `v` in `seedState()` and the matching `state.v !== N` check in `load()` together (currently 2), so everyone's old saved state is replaced automatically. Optional new fields that default to `undefined` (like `student.parking`) don't need a bump.
+- **Changing the state shape** (renaming or removing a field, or a new field that existing code assumes is there): bump `v` in `seedState()` and the matching `state.v !== N` check in `load()` together (currently 3), so everyone's old saved state is replaced automatically. Optional new fields that default to `undefined` (like `student.parking`) don't need a bump.
 - **Enrollment model (student, Spring 2027):** `plan` = planned sections (first choices), `backups` = `{ plannedId: backupId }`, `cart` = planned sections moved over once `enrollOpen` is true, `enrolled` = finalized. The appointment text is `MC.student.appointment` in `js/data.js`. The "Demo: open my enrollment window" link on My Plan toggles `enrollOpen`.
 - The localStorage keys are `matador-compass-demo-v1` (data) and `matador-compass-session` (who's logged in).
 - Everything is simulated. Don't add real payment, login or CSUN API calls.

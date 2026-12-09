@@ -316,6 +316,34 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .plan-item { padding: 16px; }
 .plan-item.warn-outline { background: var(--warn-tint); box-shadow: inset 3px 0 0 var(--warn-mid); border: 0; }
 .plan-item + .plan-item { border-top: 1px solid var(--divider); }
+.plan-nav { gap: 10px; align-items: center; }
+/* All-terms overview (spreadsheet style) */
+.term-year { display: grid; grid-template-columns: repeat(var(--n), minmax(0,1fr)); gap: 16px; }
+.term-block { background: var(--surface); border: 1px solid var(--border); border-radius: var(--r-lg); overflow: hidden; box-shadow: var(--shadow); }
+.tb-head { display: flex; justify-content: space-between; align-items: baseline; gap: 8px; padding: 12px 14px; color: var(--text); text-decoration: none; font-size: 15px; }
+.tb-head span { font-size: 13px; color: var(--text-muted); }
+.tb-head span b { color: var(--text); font-size: 15px; }
+.tb-head:hover b:first-child { color: var(--primary); }
+.tb-table { width: 100%; border-collapse: collapse; font-size: 13px; table-layout: fixed; }
+.tb-table th { background: var(--primary); color: var(--surface); text-align: left; font-weight: 600; padding: 7px 10px; }
+.tb-table th:first-child { width: 50%; }
+.tb-table td { padding: 7px 10px; border-top: 1px solid var(--divider); }
+.tb-table .num { text-align: right; width: 56px; }
+.tb-table .nowrap { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-title { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tb-table tr.tb-empty td { color: var(--text-faint); padding: 14px 10px; }
+.k-progress, .k-enrolled { background: var(--success-tint); }
+.k-planned { background: var(--planned-tint); }
+.k-draft { background: var(--bg); color: var(--text-2); }
+.k-warn { background: var(--warn-tint); }
+.tb-legend i.k-draft { border: 1px solid var(--border); }
+.draft-item:not(.warn-outline) { background: var(--bg); color: var(--text-2); }
+.pre-notes { list-style: none; margin: 10px 0 0; padding: 0; display: grid; gap: 4px; font-size: 13px; }
+.pre-note { display: flex; gap: 6px; align-items: flex-start; color: var(--text-muted); }
+.pre-note svg { flex: none; margin-top: 2px; }
+.pre-note.ok svg { color: var(--success); }
+.pre-note.warn { color: var(--warn); }
+.pre-note.info svg { color: var(--info); }
 .plan-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 12px; }
 .plan-actions > :last-child { margin-left: auto; }
 .sticky-bar {
@@ -464,6 +492,8 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
   .tabbar a.active { color: var(--primary); }
   .tabbar a .pill-count { position: absolute; top: 6px; left: calc(50% + 6px); min-width: 18px; height: 18px; font-size: 11px; }
   .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+  .term-year { grid-template-columns: 1fr; }
+  .plan-nav { width: 100%; }
   .grid-2.keep, .grid-3.keep, .grid-4.keep { grid-template-columns: 1fr 1fr; }
   .grid-3.keep > :first-child { grid-column: 1 / -1; }
   .page-head { margin-bottom: 16px; }

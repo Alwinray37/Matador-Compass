@@ -663,6 +663,54 @@
   /* Terms shown in My Plan: current term through 4 years out (Fall, Winter, Spring, Summer) */
   const PLAN_TERMS = (() => { const seasons = ['Winter', 'Spring', 'Summer', 'Fall']; const out = []; let [season, year] = MC.CURRENT_TERM.split(' '); let i = seasons.indexOf(season), y = +year; for (let n = 0; n < 16; n++) { out.push(`${seasons[i]} ${y}`); if (++i === 4) { i = 0; y++; } } return out; })();
   const termSelect = sel => `<div class="field term-field"><label for="planTerm" class="sr-only">Term</label><select class="select" id="planTerm" data-change="term">${PLAN_TERMS.map(t => `<option value="${t}" ${t === sel ? 'selected' : ''}>${t}${t === MC.CURRENT_TERM ? ' (current)' : ''}</option>`).join('')}</select></div>`;
+  const tIdx = t => PLAN_TERMS.indexOf(t);
+  const planNav = (sel, all) => `<div class="row wrap plan-nav"><div class="seg" role="tablist" aria-label="Plan view"><a role="tab" aria-selected="${!all}" class="${all ? '' : 'on'}" href="#/s/plan${sel && sel !== MC.TERM ? '?term=' + encodeURIComponent(sel) : ''}">Term</a><a role="tab" aria-selected="${!!all}" class="${all ? 'on' : ''}" href="#/s/plan?view=all">All terms</a></div>${all ? '' : termSelect(sel)}</div>`;
+  /* Courses in a term for the overview: { cid, kind } where kind is progress | enrolled | planned | draft | warn */
+  function termCourses(t) {
+    const S = st(), uniq = a => a.filter((x, i) => a.findIndex(y => y.cid === x.cid) === i);
+    if (t === MC.CURRENT_TERM) return uniq(MC.currentSchedule.map(c => ({ cid: c.course, kind: 'progress' })));
+    if (t === MC.TERM) return uniq([...S.enrolled.map(id => ({ cid: Store.section(id)?.course, kind: 'enrolled' })), ...S.plan.map(id => ({ cid: Store.section(id)?.course, kind: 'planned' }))].filter(x => x.cid));
+    return (S.future[t] || []).filter(c => Store.course(c)).map(cid => ({ cid, kind: futureNotes(cid, t).some(n => n.cls === 'warn') ? 'warn' : 'draft' }));
+  }
+  const unitsOfCourses = list => list.reduce((a, x) => a + Store.course(x.cid).units, 0);
+  const futureSnapshot = () => { const o = JSON.stringify(st().future); return () => { st().future = JSON.parse(o); save(); App.rerender(); }; };
+  /* Where each course sits in the student's record or plan: { term, idx, label }. idx orders terms (-1 = already complete) */
+  function courseWhere() {
+    const S = st(), w = {};
+    Object.keys(MC.student.completed).forEach(c => w[c] = { idx: -1, label: 'complete' });
+    MC.student.inProgress.forEach(c => w[c] = { idx: 0, term: MC.CURRENT_TERM, label: `in progress, ${MC.CURRENT_TERM}` });
+    S.enrolled.forEach(id => { const s = Store.section(id); if (s) w[s.course] = { idx: tIdx(MC.TERM), term: MC.TERM, label: `enrolled, ${MC.TERM}` }; });
+    S.plan.forEach(id => { const s = Store.section(id); if (s && !w[s.course]) w[s.course] = { idx: tIdx(MC.TERM), term: MC.TERM, label: `planned, ${MC.TERM}` }; });
+    Object.entries(S.future || {}).forEach(([t, ids]) => ids.forEach(c => { if (!w[c]) w[c] = { idx: tIdx(t), term: t, label: `planned, ${t}` }; }));
+    return w;
+  }
+  /* Prerequisite notes for a draft course: what it needs, and what it unlocks */
+  function futureNotes(cid, term) {
+    const w = courseWhere(), at = tIdx(term), out = [];
+    (Store.course(cid).prereqs || []).forEach(p => {
+      const x = w[p];
+      if (!x) out.push({ cls: 'warn', text: `Needs ${esc(C(p))}, which isn't in your plan yet` });
+      else if (x.idx >= at) out.push({ cls: 'warn', text: `Needs ${esc(C(p))}, but it's ${x.idx === at ? 'in the same term' : 'planned later (' + x.term + ')'}` });
+      else out.push({ cls: 'ok', text: `Needs ${esc(C(p))} · ${x.label}` });
+    });
+    Object.keys(MC.courses).filter(d => (MC.courses[d].prereqs || []).includes(cid) && !MC.student.completed[d]).forEach(d => {
+      const x = w[d];
+      if (x && x.idx !== -1 && x.idx <= at) out.push({ cls: 'warn', text: `Prerequisite for ${esc(C(d))}, which is planned ${x.idx === at ? 'in the same term' : 'earlier (' + x.term + ')'}` });
+      else out.push({ cls: 'info', text: `Prerequisite for ${esc(C(d))}${x ? ' · ' + x.label : ''}` });
+    });
+    return out;
+  }
+  /* Sheet: add a catalog course to a draft term, grouped by unmet requirement */
+  function addCourseSheet(term) {
+    const S = st(), w = courseWhere();
+    const groups = MC.requirements.filter(r => r.base !== 'Complete').map(r => ({ r, ids: Object.keys(MC.courses).filter(c => MC.courses[c].req.includes(r.id) && !w[c]) })).filter(g => g.ids.length);
+    UI.sheet({ title: `Add a course to ${term}`, body: `
+      <div class="field" style="margin-bottom:12px"><label for="ac-q" class="sr-only">Search courses</label><input class="input" id="ac-q" placeholder="Search by course or title"></div>
+      ${groups.length ? groups.map(g => `<div class="ac-group"><p class="eyebrow" style="margin:10px 0 4px">${esc(g.r.name.split(':')[0])}</p><ul class="list">${g.ids.map(c => `<li class="row between item ac-row" data-q="${esc((C(c) + ' ' + MC.courses[c].title).toLowerCase())}" style="gap:10px"><div><div class="title">${esc(C(c))} · ${esc(MC.courses[c].title)}</div><div class="meta">${MC.courses[c].units} unit${MC.courses[c].units === 1 ? '' : 's'}${MC.courses[c].prereqs.length ? ' · needs ' + MC.courses[c].prereqs.map(C).join(', ') : ''}</div></div><button class="btn btn-secondary btn-sm" data-sact="add" data-c="${c}">${icon('plus', 16)} Add</button></li>`).join('')}</ul></div>`).join('')
+        : '<div class="empty">Every remaining course is already in your plan.</div>'}`,
+      onMount(sc) { sc.querySelector('#ac-q').addEventListener('input', e => { const q = e.target.value.trim().toLowerCase(); sc.querySelectorAll('.ac-row').forEach(r => r.hidden = !!q && !r.dataset.q.includes(q)); sc.querySelectorAll('.ac-group').forEach(g => g.hidden = ![...g.querySelectorAll('.ac-row')].some(r => !r.hidden)); }); },
+      actions: { add(el) { (S.future[term] = S.future[term] || []).push(el.dataset.c); save(); UI.closeSheet(); UI.toast(`${C(el.dataset.c)} added to ${term}`); App.rerender(); } } });
+  }
   const legend = `<div class="legend" style="margin-bottom:10px"><span><i style="background:var(--success-tint);border:1px solid #C8E2CB"></i>Enrolled</span><span><i style="background:var(--primary-tint);border:1px solid var(--primary-tint-2)"></i>Planned</span><span><i style="background:var(--warn-tint);border:1.5px solid var(--warn-mid)"></i>Conflict</span></div>`;
 
   App.route('/s/plan', 'student', ({ query }) => {
@@ -671,18 +719,62 @@
     const term = termName === MC.CURRENT_TERM ? 'current' : termName === MC.TERM ? 'next' : 'later';
     const planActions = { ...sharedActions, term(el) { App.go('#/s/plan?term=' + encodeURIComponent(el.value)); } };
 
-    /* ----- later terms: schedule not published yet ----- */
-    if (term === 'later') {
-      const short = termName.startsWith('Winter') || termName.startsWith('Summer');
+    /* ----- all terms: spreadsheet-style overview, one block per term ----- */
+    if (query.view === 'all') {
+      const startYear = +MC.CURRENT_TERM.split(' ')[1];
+      const lastIdx = Math.max(tIdx(MC.TERM), ...PLAN_TERMS.filter(t => termCourses(t).length).map(tIdx));
+      const lastYear = Math.max(+PLAN_TERMS[lastIdx].split(' ')[1] - (PLAN_TERMS[lastIdx].startsWith('Fall') ? 0 : 1), startYear + 1);
+      const years = []; for (let y = startYear; y <= lastYear; y++) years.push([`Fall ${y}`, `Winter ${y + 1}`, `Spring ${y + 1}`, `Summer ${y + 1}`].filter(t => PLAN_TERMS.includes(t) && (!t.startsWith('Winter') || termCourses(t).length)));
+      const kindLabel = { progress: 'In progress', enrolled: 'Enrolled', planned: 'Planned', draft: 'Draft', warn: 'Check order' };
+      const total = PLAN_TERMS.reduce((a, t) => a + unitsOfCourses(termCourses(t)), 0);
+      const block = t => { const list = termCourses(t);
+        return `<section class="term-block"><a class="tb-head" href="#/s/plan?term=${encodeURIComponent(t)}"><b>${t}</b><span>Total units: <b>${unitsOfCourses(list)}</b></span></a>
+          <table class="tb-table"><thead><tr><th>Class</th><th>Code</th><th class="num">Units</th></tr></thead><tbody>
+          ${list.map(x => `<tr class="k-${x.kind}" title="${kindLabel[x.kind]}"><td><span class="tb-title">${esc(Store.course(x.cid).title)}</span></td><td class="nowrap">${esc(C(x.cid))}</td><td class="num">${Store.course(x.cid).units}</td></tr>`).join('')
+            || `<tr class="tb-empty"><td colspan="3">${t === MC.CURRENT_TERM || t === MC.TERM ? 'Nothing yet' : `<a href="#/s/plan?term=${encodeURIComponent(t)}">Plan this term ›</a>`}</td></tr>`}
+          </tbody></table></section>`; };
       return {
         title: 'My Plan', actions: planActions,
+        html: `<div class="page">
+          <div class="page-head"><div><h1 class="t-28">My Plan</h1><div class="sub">All terms · ${total} units from ${MC.CURRENT_TERM} on</div></div>${planNav(null, true)}</div>
+          <div class="legend tb-legend" style="margin-bottom:14px"><span><i class="k-progress"></i>In progress or enrolled</span><span><i class="k-planned"></i>Planned (${MC.TERM})</span><span><i class="k-draft"></i>Draft</span><span><i class="k-warn"></i>Check prerequisite order</span></div>
+          <div class="stack">${years.map(y => `<div class="term-year" style="--n:${y.length}">${y.map(block).join('')}</div>`).join('')}</div>
+          <p class="note" style="margin-top:14px">Tap a term to plan it. Past terms are on your Academics transcript.</p>
+        </div>`
+      };
+    }
+
+    /* ----- later terms: draft course plan (schedule not published, so no sections) ----- */
+    if (term === 'later') {
+      const list = (S.future[termName] || []).filter(cid => Store.course(cid));
+      const units = list.reduce((a, cid) => a + Store.course(cid).units, 0);
+      const short = termName.startsWith('Winter') || termName.startsWith('Summer');
+      const reqName = cid => { const r = MC.requirements.find(x => Store.course(cid).req.includes(x.id)); return r ? r.name.split(':')[0] : ''; };
+      const note = n => `<li class="pre-note ${n.cls}">${icon(n.cls === 'ok' ? 'check' : n.cls === 'warn' ? 'alert' : 'info', 14)}<span>${n.text}</span></li>`;
+      return {
+        title: 'My Plan',
+        actions: {
+          ...planActions,
+          addcourse() { addCourseSheet(termName); },
+          rmfuture(el) { const undo = futureSnapshot(); S.future[termName] = list.filter(c => c !== el.dataset.c); save(); UI.toast(`${C(el.dataset.c)} removed`, undo); App.rerender(); },
+          movefuture(el) { if (!el.value) return; const undo = futureSnapshot(); S.future[termName] = list.filter(c => c !== el.dataset.c); (S.future[el.value] = S.future[el.value] || []).push(el.dataset.c); save(); UI.toast(`${C(el.dataset.c)} moved to ${el.value}`, undo); App.rerender(); }
+        },
         html: `<div class="page narrow">
-          <div class="page-head"><div><h1 class="t-28">My Plan</h1><div class="sub">${esc(termName)} · nothing planned</div></div>${termSelect(termName)}</div>
-          <section class="card"><div class="empty">
-            <div class="t-18">The ${esc(termName)} class schedule isn't published yet</div>
-            ${short ? `${esc(termName.split(' ')[0])} is an optional short session. Classes post closer to the term.` : 'Sections usually post about a month before enrollment opens.'} Once they're posted you can plan classes and backups here, the same way as ${MC.TERM}.
-            <div class="row wrap" style="justify-content:center;gap:10px;margin-top:14px"><a class="btn btn-secondary" href="#/s/dpr">See what you still need</a><a class="btn btn-primary" href="#/s/plan?term=${encodeURIComponent(MC.TERM)}">Go to ${MC.TERM}</a></div>
-          </div></section></div>`
+          <div class="page-head"><div><h1 class="t-28">My Plan</h1><div class="sub">${esc(termName)} · draft · ${list.length} course${list.length === 1 ? '' : 's'} · ${units} units</div></div>${planNav(termName)}</div>
+          <div class="stack">
+            <div class="banner banner-info"><div class="b-title">The ${esc(termName)} schedule isn't published yet</div>${short ? `${esc(termName.split(' ')[0])} is an optional short session. ` : ''}These are draft courses: no sections, times or instructors yet. When sections post (about a month before enrollment opens), you'll pick them here the same way as ${MC.TERM}.</div>
+            <section class="card flush">
+              <div class="plan-sec-head"><div><h2>Planned courses</h2><p class="t-14" style="margin:2px 0 2px">Total units: <b>${units}</b></p><p class="t-13 muted">Prerequisites are checked against your record and earlier terms in this plan.</p></div><button class="btn btn-secondary btn-sm" data-act="addcourse">${icon('plus', 16)} Add course</button></div>
+              ${list.length ? `<div>${list.map(cid => {
+                const c = Store.course(cid), notes = futureNotes(cid, termName), warn = notes.some(n => n.cls === 'warn');
+                return `<div class="plan-item draft-item ${warn ? 'warn-outline' : ''}">
+                  <div class="row between" style="gap:10px;align-items:flex-start"><div class="grow"><div class="bold">${esc(C(cid))} · ${esc(c.title)}</div><div class="t-13 muted">${c.units} unit${c.units === 1 ? '' : 's'}${reqName(cid) ? ' · ' + esc(reqName(cid)) : ''}</div></div>${badge(warn ? 'Check order' : 'Draft', warn ? 'b-warn' : 'b-neutral')}</div>
+                  ${notes.length ? `<ul class="pre-notes">${notes.map(note).join('')}</ul>` : ''}
+                  <div class="plan-actions"><select class="select" style="width:auto;min-height:36px;height:36px;font-size:14px;padding-top:0;padding-bottom:0" data-change="movefuture" data-c="${cid}" aria-label="Move ${esc(C(cid))} to another term"><option value="">Move to…</option>${PLAN_TERMS.filter(t => tIdx(t) > tIdx(MC.TERM) && t !== termName).map(t => `<option>${t}</option>`).join('')}</select><button class="btn btn-quiet btn-sm" data-act="rmfuture" data-c="${cid}">Remove</button></div>
+                </div>`; }).join('')}</div>`
+              : `<div class="empty">Nothing planned for ${esc(termName)} yet.<div class="row wrap" style="justify-content:center;gap:10px;margin-top:12px"><a class="btn btn-secondary" href="#/s/dpr">See what you still need</a><button class="btn btn-primary" data-act="addcourse">${icon('plus', 18)} Add course</button></div></div>`}
+            </section>
+          </div></div>`
       };
     }
 
@@ -693,7 +785,7 @@
       return {
         title: 'My Plan', actions: planActions,
         html: `<div class="page narrow">
-          <div class="page-head"><div><h1 class="t-28">My Plan</h1><div class="sub">${MC.CURRENT_TERM} · in progress · ${units} units</div></div>${termSelect(termName)}</div>
+          <div class="page-head"><div><h1 class="t-28">My Plan</h1><div class="sub">${MC.CURRENT_TERM} · in progress · ${units} units</div></div>${planNav(termName)}</div>
           <div class="stack">
             <section class="card"><div class="card-head"><h2>Your week</h2><span class="t-13 muted">8 AM to 10 PM</span></div>
               ${weekGrid(cur.filter(x => x.s.start != null).map(x => ({ s: x.s, kind: 'enrolled' })))}</section>
@@ -785,7 +877,7 @@
         }
       },
       html: `<div class="page narrow">
-        <div class="page-head"><div><h1 class="t-28">My Plan</h1><div class="sub">${MC.TERM} · ${enrolled.length} enrolled · ${items.length} planned · ${unitsOf(enrolled) + unitsOf(items.map(i => i.s))} units</div></div>${termSelect(termName)}</div>
+        <div class="page-head"><div><h1 class="t-28">My Plan</h1><div class="sub">${MC.TERM} · ${enrolled.length} enrolled · ${items.length} planned · ${unitsOf(enrolled) + unitsOf(items.map(i => i.s))} units</div></div>${planNav(termName)}</div>
         <div class="stack">
           ${windowBanner}
           ${holdBanner()}
@@ -838,7 +930,9 @@
         <p class="t-14 muted" style="text-align:center;margin-bottom:18px">Confirmation sent to your campus email</p>
         ${S.plan.length ? `<div class="banner banner-info" style="margin-bottom:14px">${S.plan.length} class${S.plan.length > 1 ? 'es are' : ' is'} still planned. Fix ${S.plan.length > 1 ? 'them' : 'it'} or use a backup, then move to your cart. <a href="#/s/plan">Open My Plan ›</a></div>` : ''}
         <a class="btn btn-primary btn-lg btn-block" href="#/s/academics?term=next">View my schedule</a>
-        <a class="btn btn-secondary btn-lg btn-block" href="#/s/home" style="margin-top:10px">Back to Home</a>
+        <a class="btn btn-secondary btn-lg btn-block" href="#/s/search" style="margin-top:10px">${icon('plus', 18)} Add more classes</a>
+        <p class="t-13 muted" style="text-align:center;margin-top:6px">${enrollOpen() ? `Your enrollment window is open: new classes go to your plan, then the cart.` : `Add them to your plan now and enroll when your window opens.`}</p>
+        <a class="btn btn-quiet btn-lg btn-block" href="#/s/home" style="margin-top:6px">Back to Home</a>
         <p class="note" style="text-align:center;margin-top:16px">Simulated enrollment. No registration is sent to CSUN.</p>
       </div>`
     };
