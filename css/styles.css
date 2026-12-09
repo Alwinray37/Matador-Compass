@@ -304,6 +304,18 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
 .course-head .caret { margin-left: auto; color: var(--text-faint); transition: transform .15s; flex: none; }
 .course.open .caret { transform: rotate(180deg); }
 .course-body { padding: 0 16px 8px; }
+.course { position: relative; }
+.link-btn.course-info { position: absolute; right: 44px; top: 17px; font-size: 13px; z-index: 1; }
+.course-head .title { padding-right: 84px; }
+.link-btn { background: none; border: 0; padding: 0; font: inherit; color: var(--primary); cursor: pointer; text-decoration: underline; text-underline-offset: 2px; text-align: left; }
+.link-btn:hover { color: var(--primary-hover); }
+.req-rule { font-size: 14px; font-weight: 600; margin-bottom: 10px; }
+.req-rule .muted { font-weight: 400; }
+/* DPR-style rows of courses already counted toward a requirement */
+.taken { width: 100%; border-collapse: collapse; font-size: 13px; }
+.taken td { padding: 7px 8px; background: var(--bg); border-top: 2px solid var(--surface); white-space: nowrap; }
+.taken td.t { white-space: normal; width: 100%; color: var(--text-muted); }
+.taken .ip-tag { display: inline-block; padding: 0 5px; border: 1.5px solid var(--info); border-radius: var(--r-sm); color: var(--info); font-weight: 600; font-size: 12px; }
 .course-desc { font-size: 14px; color: var(--text-muted); padding: 10px 0; border-top: 1px solid var(--divider); }
 .prereq-line { font-size: 13px; margin-bottom: 8px; }
 .section-row { display: grid; grid-template-columns: 1fr auto; gap: 12px; align-items: center; padding: 14px 0; border-top: 1px solid var(--divider); }
@@ -493,6 +505,9 @@ table.table { width: 100%; border-collapse: collapse; font-size: 14px; }
   .tabbar a .pill-count { position: absolute; top: 6px; left: calc(50% + 6px); min-width: 18px; height: 18px; font-size: 11px; }
   .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
   .term-year { grid-template-columns: 1fr; }
+  .taken tr { display: grid; grid-template-columns: auto auto auto 1fr; background: var(--bg); margin-top: 2px; }
+  .taken td { border-top: 0; }
+  .taken td.t { grid-column: 1 / -1; padding-top: 0; }
   .plan-nav { width: 100%; }
   .grid-2.keep, .grid-3.keep, .grid-4.keep { grid-template-columns: 1fr 1fr; }
   .grid-3.keep > :first-child { grid-column: 1 / -1; }

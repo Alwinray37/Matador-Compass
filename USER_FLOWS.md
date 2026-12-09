@@ -27,6 +27,8 @@ Use **Reset demo data** in the sidebar to start a flow from a clean state.
 | Find what's left for the degree | **Degree progress** (`/s/dpr`) → expand a requirement |
 | Find a course for a requirement | **Degree progress** → tap "Sections" on a course → **Find courses** (`/s/search`) opens with that requirement and course already expanded |
 | Search for a class | **Find courses** → session, department, course number, mode, days → Search. Additional filters (sheet): applicability, open seats only |
+| Read a course description | **Find courses** → Description on any course (sheet: description, prerequisites, requirement, sections this term) |
+| See who teaches a class | Tap the instructor's name in the weekly schedule (**Home**, **Academics**) or in a section table on **Find courses** (sheet: email, department, courses by term) |
 | Add a class to the plan | **Find courses** → expand a course → + Add on a section. Conflicts and missing prerequisites are flagged before you add |
 | Swap a section | **My Plan** (`/s/plan`) → Swap → pick a section (sheet) |
 | Set a backup section | **My Plan** → Backup → pick a section (sheet) |
