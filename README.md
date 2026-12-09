@@ -92,6 +92,7 @@ Also check this README: demo accounts, file list and route list.
 | `assets/wireframes/` | Mobile wireframes shown on the About page. |
 | `CLAUDE.md`, `AGENTS.md` | Rules for AI coding assistants (branching, About-page sync). Keep the two files identical. |
 | `.github/pull_request_template.md` | Checklist that pre-fills every pull request. |
+| `USER_FLOWS.md` | Every task in the demo by role, with the pages it goes through. Update it when pages or flows change. |
 
 ### Routes
 
