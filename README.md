@@ -123,6 +123,7 @@ App.route('/s/example', 'student', ({ params, query }) => {
 ```
 
 - **Clicks:** give an element `data-act="doThing"` and add `doThing` to `actions`. Don't add your own click listeners.
+- **Placeholder links:** for a link that isn't built yet (e.g. Voter registration), use `href="#"` with no `data-act`. `app.js` stops every `href="#"` link from navigating, so it does nothing when clicked.
 - **Changing data:** mutate `Store.state`, call `Store.save()`, then `App.rerender()` (keeps scroll position).
 - **Escape user text** in templates with `esc(...)`.
 - **Bottom sheets / dialogs:** `UI.sheet({ title, body, foot, actions })`. Buttons inside use `data-sact="name"`, and `data-close` closes it. Simple yes/no: `UI.confirm(title, text, okLabel, onOk)`.
